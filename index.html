@@ -4,167 +4,126 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TEMUAN DAN FOLLOW UP</title>
-
-  <!-- Google Fonts: Inter -->
+  <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- SheetJS (XLSX) for Excel Export -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <!-- jsPDF & AutoTable for PDF Export -->
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
-
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif'],
-          },
-        },
-      },
-    };
-  </script>
-
   <style>
     body {
-      font-family: 'Inter', system-ui, sans-serif;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
     }
-    ::-webkit-scrollbar {
+    .custom-scrollbar::-webkit-scrollbar {
       width: 6px;
       height: 6px;
     }
-    ::-webkit-scrollbar-track {
-      background: transparent;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: rgba(148, 163, 184, 0.45);
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
       border-radius: 9999px;
     }
-    ::-webkit-scrollbar-thumb:hover {
-      background: rgba(100, 116, 139, 0.7);
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: transparent;
     }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+  <!-- Toast Notifikasi -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-3 sm:px-0 pointer-events-none"></div>
 
-  <!-- Toast Notification Container -->
-  <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
-
-  <!-- Top Navigation Header -->
+  <!-- Header Navigasi Utama -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3 gap-3">
-        <!-- Brand / Title -->
-        <div class="flex items-center justify-between">
+        <!-- Judul & Status Koneksi -->
+        <div class="flex items-center justify-between gap-3">
           <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
-              </svg>
+            <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold shadow-md shadow-indigo-200 shrink-0">
+              TF
             </div>
             <div>
-              <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">TEMUAN DAN FOLLOW UP</h1>
+              <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">
+                TEMUAN DAN FOLLOW UP
+              </h1>
               <div class="flex items-center gap-2 text-xs text-slate-500">
-                <span id="connectionBadge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full font-medium bg-amber-50 text-amber-700 border border-amber-200">
-                  <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-                  Mode Demo Lokal
+                <span id="connectionBadge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  <span id="connectionDot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                  <span id="connectionText">Tersambung database</span>
                 </span>
+                <span id="lastSyncLabel" class="hidden sm:inline text-slate-400">Menunggu sinkronisasi...</span>
               </div>
             </div>
           </div>
 
-          <!-- Mobile Admin Button -->
-          <button
-            type="button"
-            onclick="switchTab('admin')"
-            class="md:hidden p-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 transition"
-            title="Menu Admin"
-          >
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-            </svg>
-          </button>
-        </div>
-
-        <!-- Navigation Tabs + Desktop Actions -->
-        <div class="flex items-center justify-between md:justify-end gap-2">
-          <nav class="flex bg-slate-100 p-1 rounded-xl w-full md:w-auto overflow-x-auto" aria-label="Menu Utama">
-            <button
-              type="button"
-              id="tab-dashboard"
-              onclick="switchTab('dashboard')"
-              class="nav-tab flex-1 md:flex-initial px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition whitespace-nowrap bg-white text-indigo-600 shadow-sm"
-            >
-              Dashboard
-            </button>
-            <button
-              type="button"
-              id="tab-input"
-              onclick="switchTab('input')"
-              class="nav-tab flex-1 md:flex-initial px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition whitespace-nowrap text-slate-600 hover:text-slate-900"
-            >
-              Input Temuan
-            </button>
-            <button
-              type="button"
-              id="tab-followup"
-              onclick="switchTab('followup')"
-              class="nav-tab flex-1 md:flex-initial px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition whitespace-nowrap text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1.5"
-            >
-              <span>Follow Up Temuan</span>
-              <span id="pendingBadgeCount" class="px-1.5 py-0.5 text-[11px] rounded-full bg-rose-100 text-rose-700 font-bold">0</span>
-            </button>
-            <button
-              type="button"
-              id="tab-admin"
-              onclick="switchTab('admin')"
-              class="nav-tab flex-1 md:flex-initial px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition whitespace-nowrap text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1.5"
-            >
-              <span>Admin</span>
-              <span id="adminLockIndicator" class="w-2 h-2 rounded-full bg-amber-400" title="Status sesi admin"></span>
-            </button>
-          </nav>
-
           <button
             type="button"
             onclick="syncAllData(true)"
-            class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
-            title="Sinkronkan ulang data"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer"
+            title="Sinkronkan sekarang"
           >
-            <svg id="syncIcon" class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <svg id="syncIcon" class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
             </svg>
             <span>Sync</span>
           </button>
         </div>
+
+        <!-- Menu Tab -->
+        <nav class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-1 md:pb-0">
+          <button
+            type="button"
+            data-tab="dashboard"
+            onclick="switchTab('dashboard')"
+            class="nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer bg-indigo-600 text-white shadow-sm"
+          >
+            Dashboard
+          </button>
+          <button
+            type="button"
+            data-tab="input"
+            onclick="switchTab('input')"
+            class="nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200"
+          >
+            Input Temuan
+          </button>
+          <button
+            type="button"
+            data-tab="followup"
+            onclick="switchTab('followup')"
+            class="nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200 inline-flex items-center gap-1.5"
+          >
+            <span>Follow Up Temuan</span>
+            <span id="pendingBadge" class="px-1.5 py-0.5 text-[11px] rounded-full bg-amber-100 text-amber-800 font-bold">0</span>
+          </button>
+          <button
+            type="button"
+            data-tab="admin"
+            onclick="switchTab('admin')"
+            class="nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200"
+          >
+            Admin
+          </button>
+        </nav>
       </div>
     </div>
   </header>
 
-  <!-- Main Content -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-
-    <!-- =========================================================
-         SECTION 1: DASHBOARD
-    ========================================================= -->
+  <!-- Konten Utama -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <!-- ==================== TAB 1: DASHBOARD ==================== -->
     <section id="view-dashboard" class="space-y-6">
-      <!-- Export Toolbar -->
-      <div class="bg-white rounded-2xl p-4 sm:px-6 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <!-- Baris Aksi Export & Filter -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
-          <h2 class="text-sm sm:text-base font-bold text-slate-900">Ringkasan &amp; Laporan TEMUAN DAN FOLLOW UP</h2>
-          <p class="text-xs text-slate-500">Pantau jumlah temuan, kategori, departemen, status follow up, dan ekspor laporan.</p>
+          <h2 class="text-base sm:text-lg font-bold text-slate-900">Ringkasan & Daftar Temuan / Follow Up</h2>
+          <p class="text-xs sm:text-sm text-slate-500">Rekapitulasi temuan per kategori, departemen, status follow up, serta ekspor laporan.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onclick="exportToExcel()"
-            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition"
+            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition cursor-pointer"
           >
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
@@ -174,7 +133,7 @@
           <button
             type="button"
             onclick="exportToPDF()"
-            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition"
+            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition cursor-pointer"
           >
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
@@ -184,270 +143,218 @@
         </div>
       </div>
 
-      <!-- Top KPI Cards -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-start justify-between">
-          <div>
-            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Jumlah Temuan</p>
-            <p id="statTotalTemuan" class="text-3xl font-bold text-slate-900 mt-1.5">0</p>
-            <p class="text-xs text-slate-500 mt-1">Total seluruh temuan tercatat</p>
-          </div>
-          <div class="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-            </svg>
-          </div>
+      <!-- 4 Kartu KPI Utama -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Jumlah Temuan</div>
+          <div id="kpiTotalTemuan" class="mt-2 text-3xl font-extrabold text-slate-900">0</div>
+          <div class="mt-1 text-xs text-slate-500">Total laporan temuan tercatat</div>
         </div>
 
-        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-start justify-between">
-          <div>
-            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Sudah Di Follow Up</p>
-            <p id="statSudahFollowUp" class="text-3xl font-bold text-emerald-600 mt-1.5">0</p>
-            <p id="statPersenFollowUp" class="text-xs text-emerald-700 font-medium mt-1">0% sudah di-follow up</p>
-          </div>
-          <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-          </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="text-xs font-semibold uppercase tracking-wider text-emerald-600">Sudah Di Follow Up</div>
+          <div id="kpiSudahFollowUp" class="mt-2 text-3xl font-extrabold text-emerald-700">0</div>
+          <div class="mt-1 text-xs text-slate-500">Temuan telah ditindaklanjuti</div>
         </div>
 
-        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-start justify-between">
-          <div>
-            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Belum Di Follow Up</p>
-            <p id="statBelumFollowUp" class="text-3xl font-bold text-rose-600 mt-1.5">0</p>
-            <p class="text-xs text-slate-500 mt-1">Perlu tindakan lanjutan</p>
-          </div>
-          <div class="w-11 h-11 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-          </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="text-xs font-semibold uppercase tracking-wider text-amber-600">Belum Di Follow Up</div>
+          <div id="kpiBelumFollowUp" class="mt-2 text-3xl font-extrabold text-amber-600">0</div>
+          <div class="mt-1 text-xs text-slate-500">Menunggu tindakan follow up</div>
         </div>
 
-        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-start justify-between">
-          <div>
-            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Kategori Aktif</p>
-            <p id="statJumlahKategori" class="text-3xl font-bold text-amber-600 mt-1.5">0</p>
-            <p class="text-xs text-slate-500 mt-1">Jenis kategori temuan</p>
-          </div>
-          <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
-            </svg>
-          </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="text-xs font-semibold uppercase tracking-wider text-indigo-600">Master Toko Aktif</div>
+          <div id="kpiTotalToko" class="mt-2 text-3xl font-extrabold text-indigo-700">0</div>
+          <div class="mt-1 text-xs text-slate-500">Data KDTK & toko terdaftar</div>
         </div>
       </div>
 
-      <!-- Middle Grid: Temuan Per Kategori, Per Departement & Progress Follow Up -->
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div class="lg:col-span-2 space-y-6">
-          <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
-            <div class="flex items-center justify-between mb-4">
-              <div>
-                <h2 class="text-base font-bold text-slate-900">Jumlah Temuan Per Kategori</h2>
-                <p class="text-xs text-slate-500">Distribusi temuan berdasarkan kategori perangkat/temuan</p>
-              </div>
-              <button
-                type="button"
-                onclick="switchTab('input')"
-                class="text-xs font-semibold text-indigo-600 hover:text-indigo-700 bg-indigo-50 px-3 py-1.5 rounded-lg transition"
-              >
-                + Input Temuan
-              </button>
+      <!-- Breakdown Kategori & Departemen Tujuan -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="text-sm sm:text-base font-bold text-slate-900">Jumlah Temuan per Kategori</h3>
+              <p class="text-[11px] sm:text-xs text-slate-500">Distribusi perangkat & temuan toko berdasarkan kategori</p>
             </div>
-            <div id="categoryBreakdownList" class="space-y-3.5"></div>
+            <span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-bold border border-indigo-100">
+              8 Kategori
+            </span>
           </div>
-
-          <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
-            <div class="mb-4">
-              <h2 class="text-base font-bold text-slate-900">Jumlah Temuan Per Departement</h2>
-              <p class="text-xs text-slate-500">Rekap temuan berdasarkan departemen tujuan (EDP, GA, DEV, PROJECT, FRC, ACL, AREA)</p>
-            </div>
-            <div id="departmentBreakdownList" class="space-y-3.5"></div>
-          </div>
+          <div id="categoryBreakdownList" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
         </div>
 
-        <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between">
-          <div>
-            <h2 class="text-base font-bold text-slate-900">Progress Follow Up</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Perbandingan temuan selesai vs menunggu</p>
-
-            <div class="mt-6 space-y-4">
-              <div>
-                <div class="flex justify-between text-xs font-semibold mb-1.5">
-                  <span class="text-emerald-700">Sudah Follow Up</span>
-                  <span id="progressSudahText" class="text-slate-700">0 / 0 (0%)</span>
-                </div>
-                <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
-                  <div id="progressSudahBar" class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width: 0%"></div>
-                </div>
-              </div>
-
-              <div>
-                <div class="flex justify-between text-xs font-semibold mb-1.5">
-                  <span class="text-rose-700">Belum Follow Up</span>
-                  <span id="progressBelumText" class="text-slate-700">0 / 0 (0%)</span>
-                </div>
-                <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
-                  <div id="progressBelumBar" class="h-full bg-rose-500 rounded-full transition-all duration-500" style="width: 0%"></div>
-                </div>
-              </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="text-sm sm:text-base font-bold text-slate-900">Jumlah Temuan per Departemen Tujuan</h3>
+              <p class="text-[11px] sm:text-xs text-slate-500">Sebaran penyelesaian temuan lintas departemen</p>
             </div>
+            <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold border border-emerald-100">
+              7 Departemen
+            </span>
           </div>
-
-          <div class="mt-6 pt-4 border-t border-slate-100">
-            <button
-              type="button"
-              onclick="switchTab('followup')"
-              class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2"
-            >
-              <span>Kelola Follow Up Toko</span>
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
-              </svg>
-            </button>
-          </div>
+          <div id="departmentBreakdownList" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
         </div>
       </div>
 
-      <!-- Recent Findings Table -->
+      <!-- Tabel Utama Daftar Temuan & Follow Up (5 Item Per Halaman) -->
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
           <div>
-            <h2 class="text-base font-bold text-slate-900">Daftar Temuan &amp; Follow Up Terbaru</h2>
-            <p class="text-xs text-slate-500">Rekap data dari tabel <code class="text-indigo-600 font-medium">temuan</code> &amp; <code class="text-indigo-600 font-medium">follow_up</code></p>
+            <h3 class="text-base font-bold text-slate-900">Daftar Temuan & Status Follow Up</h3>
+            <p class="text-xs text-slate-500">Menampilkan maksimal 5 item per halaman.</p>
           </div>
-          <input
-            type="text"
-            id="dashboardSearch"
-            oninput="renderDashboard()"
-            placeholder="Cari KDTK, nama toko, kategori, tujuan..."
-            class="w-full sm:w-72 px-3.5 py-2 text-xs sm:text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-          />
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input
+              type="text"
+              id="dashboardSearchInput"
+              oninput="handleDashboardFilterChange()"
+              placeholder="Cari KDTK, toko, kategori, tujuan..."
+              class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+            <select
+              id="dashboardStatusFilter"
+              onchange="handleDashboardFilterChange()"
+              class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            >
+              <option value="ALL">Semua Status</option>
+              <option value="SUDAH">Sudah Follow Up</option>
+              <option value="BELUM">Belum Follow Up</option>
+            </select>
+          </div>
         </div>
 
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse">
             <thead>
-              <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
-                <th class="py-3 px-4 font-semibold">Tanggal</th>
-                <th class="py-3 px-4 font-semibold">KDTK, Toko, AS &amp; AM</th>
-                <th class="py-3 px-4 font-semibold">Kategori &amp; Tujuan</th>
-                <th class="py-3 px-4 font-semibold">Detail Temuan</th>
-                <th class="py-3 px-4 font-semibold">Foto</th>
-                <th class="py-3 px-4 font-semibold">Status Follow Up</th>
-                <th class="py-3 px-4 font-semibold text-right">Aksi</th>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                <th class="py-3 px-4">Tanggal & KDTK</th>
+                <th class="py-3 px-4">Nama Toko & AS/AM</th>
+                <th class="py-3 px-4">Kategori & Tujuan</th>
+                <th class="py-3 px-4">Detail Temuan</th>
+                <th class="py-3 px-4">Foto</th>
+                <th class="py-3 px-4">Status & Follow Up</th>
               </tr>
             </thead>
-            <tbody id="dashboardTableBody" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
+            <tbody id="dashboardTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
           </table>
+        </div>
+
+        <!-- Navigasi Paginasi 5 Item Per Halaman -->
+        <div class="px-4 sm:px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div id="paginationInfo" class="text-xs text-slate-600 font-medium">
+            Menampilkan 0 - 0 dari 0 data
+          </div>
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              id="prevPageBtn"
+              onclick="changeDashboardPage(-1)"
+              class="px-3.5 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold text-slate-700 transition cursor-pointer"
+            >
+              Sebelumnya
+            </button>
+            <span id="pageIndicator" class="text-xs font-bold text-slate-700 px-2">Hal 1 / 1</span>
+            <button
+              type="button"
+              id="nextPageBtn"
+              onclick="changeDashboardPage(1)"
+              class="px-3.5 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold text-slate-700 transition cursor-pointer"
+            >
+              Berikutnya
+            </button>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- =========================================================
-         SECTION 2: INPUT TEMUAN
-    ========================================================= -->
-    <section id="view-input" class="hidden max-w-3xl mx-auto">
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8">
-        <div class="mb-6 pb-4 border-b border-slate-100">
-          <h2 class="text-lg sm:text-xl font-bold text-slate-900">Input Data Temuan Toko</h2>
-          <p class="text-xs sm:text-sm text-slate-500 mt-1">
-            Ketik <span class="font-semibold text-slate-700">KDTK</span> atau <span class="font-semibold text-slate-700">Nama Toko</span> untuk memilih dari <code class="text-indigo-600">mastertoko</code>.
+    <!-- ==================== TAB 2: INPUT TEMUAN ==================== -->
+    <section id="view-input" class="hidden">
+      <div class="max-w-3xl mx-auto bg-white rounded-2xl border border-slate-200 p-5 sm:p-7 shadow-sm">
+        <div class="mb-6">
+          <h2 class="text-lg sm:text-xl font-bold text-slate-900">Form Input Temuan</h2>
+          <p class="text-xs sm:text-sm text-slate-500">
+            Ketik KDTK atau Nama Toko untuk mengisi data toko, AS, dan AM secara otomatis. Foto temuan wajib dilampirkan.
           </p>
         </div>
 
-        <form id="temuanForm" onsubmit="handleTemuanSubmit(event)" class="space-y-5">
-          <!-- 1. KDTK Search Input -->
+        <form id="temuanForm" onsubmit="handleSubmitTemuan(event)" class="space-y-5">
+          <!-- 1. Ketik KDTK atau Nama Toko (bukan select scroll) -->
           <div class="relative">
-            <label for="kdtkSearchInput" class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1.5">
-              1. KDTK / Cari Toko <span class="text-rose-500">*</span>
+            <label for="kdtkSearchInput" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+              1. KDTK / Cari Nama Toko <span class="text-rose-600">*</span>
             </label>
-            <div class="relative">
-              <input
-                type="text"
-                id="kdtkSearchInput"
-                autocomplete="off"
-                oninput="handleStoreSearch(this.value)"
-                onfocus="handleStoreSearch(this.value)"
-                placeholder="Ketik KDTK (misal: T001) atau nama toko..."
-                class="w-full px-4 py-2.5 pr-10 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
-              />
-              <button
-                type="button"
-                id="clearStoreBtn"
-                onclick="clearSelectedStore()"
-                class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
-                title="Hapus pilihan toko"
-              >
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            </div>
-
+            <input
+              type="text"
+              id="kdtkSearchInput"
+              autocomplete="off"
+              required
+              oninput="handleStoreSearchInput()"
+              onfocus="handleStoreSearchInput()"
+              placeholder="Ketik KDTK atau nama toko (contoh: T001 atau Merdeka)..."
+              class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
             <div
-              id="storeSearchResults"
-              class="hidden mt-1.5 bg-white border border-slate-200 rounded-xl shadow-lg divide-y divide-slate-100 z-20"
+              id="storeSuggestionsDropdown"
+              class="hidden absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-lg max-h-60 overflow-y-auto custom-scrollbar z-20"
             ></div>
-            <p class="text-[11px] text-slate-400 mt-1">
-              Ketik kode atau nama toko untuk memunculkan hasil yang sesuai.
+            <p class="mt-1 text-[11px] text-slate-400">
+              Pilih dari daftar saran atau ketik KDTK langsung.
             </p>
           </div>
 
-          <!-- 2, 3, 4. Nama Toko, AS & AM (Otomatis Terisi) -->
+          <!-- 2, 3, 4. Nama Toko, AS, AM (Otomatis terisi) -->
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label for="namaTokoInput" class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1.5">
+              <label for="namaTokoInput" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
                 2. Nama Toko (Otomatis)
               </label>
               <input
                 type="text"
                 id="namaTokoInput"
-                readonly
+                required
                 placeholder="Otomatis terisi"
-                class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 font-medium text-sm focus:outline-none"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
             </div>
 
             <div>
-              <label for="asInput" class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1.5">
+              <label for="asInput" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
                 3. AS (Otomatis)
               </label>
               <input
                 type="text"
                 id="asInput"
-                readonly
                 placeholder="Otomatis terisi"
-                class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 font-medium text-sm focus:outline-none"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
             </div>
 
             <div>
-              <label for="amInput" class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1.5">
+              <label for="amInput" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
                 4. AM (Otomatis)
               </label>
               <input
                 type="text"
                 id="amInput"
-                readonly
                 placeholder="Otomatis terisi"
-                class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 font-medium text-sm focus:outline-none"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
             </div>
           </div>
 
-          <!-- 5 & 6. Kategori Temuan & Tujuan (Departemen) -->
+          <!-- Kategori Temuan & Departemen Tujuan -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label for="kategoriInput" class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1.5">
-                5. Kategori Temuan <span class="text-rose-500">*</span>
+              <label for="kategoriInput" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                5. Kategori Temuan <span class="text-rose-600">*</span>
               </label>
               <select
                 id="kategoriInput"
                 required
-                class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
               >
                 <option value="">-- Pilih Kategori Temuan --</option>
                 <option value="Printer">Printer</option>
@@ -462,15 +369,15 @@
             </div>
 
             <div>
-              <label for="tujuanInput" class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1.5">
-                6. Tujuan / Departement <span class="text-rose-500">*</span>
+              <label for="tujuanInput" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                6. Tujuan (Departemen) <span class="text-rose-600">*</span>
               </label>
               <select
                 id="tujuanInput"
                 required
-                class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
               >
-                <option value="">-- Pilih Dept Tujuan --</option>
+                <option value="">-- Pilih Departemen Tujuan --</option>
                 <option value="EDP">EDP</option>
                 <option value="GA">GA</option>
                 <option value="DEV">DEV</option>
@@ -482,1301 +389,750 @@
             </div>
           </div>
 
-          <!-- 7. Detail Temuan -->
+          <!-- Detail Temuan -->
           <div>
-            <label for="detailTemuanInput" class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1.5">
-              7. Detail Temuan <span class="text-rose-500">*</span>
+            <label for="detailTemuanInput" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+              7. Detail Temuan <span class="text-rose-600">*</span>
             </label>
             <textarea
               id="detailTemuanInput"
-              rows="4"
+              rows="3"
               required
-              placeholder="Jelaskan detail temuan di toko secara jelas..."
-              class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+              placeholder="Jelaskan kondisi temuan di toko secara rinci..."
+              class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
             ></textarea>
           </div>
 
-          <!-- 8. Kirim Foto (Wajib) -->
+          <!-- Kirim Foto (Wajib) -->
           <div>
-            <label class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1.5">
-              8. Kirim Foto Temuan <span class="text-rose-500">* (Wajib)</span>
+            <label for="fotoTemuanInput" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+              8. Kirim Foto Temuan (Wajib) <span class="text-rose-600">*</span>
             </label>
-            <div class="border-2 border-dashed border-slate-300 hover:border-indigo-400 rounded-2xl p-4 transition bg-slate-50/60">
-              <input
-                type="file"
-                id="fotoInput"
-                accept="image/*"
-                capture="environment"
-                required
-                onchange="handlePhotoChange(event)"
-                class="block w-full text-xs sm:text-sm text-slate-600 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer"
-              />
-              <p class="text-[11px] text-slate-400 mt-2">
-                Wajib melampirkan foto temuan (kamera HP atau galeri: JPG, PNG, WEBP). Gambar dikompres otomatis.
-              </p>
-
-              <div id="photoPreviewContainer" class="hidden mt-4 relative inline-block">
-                <img id="photoPreviewImg" src="" alt="Preview Foto Temuan" class="h-44 w-auto rounded-xl border border-slate-200 object-cover shadow-sm" />
-                <button
-                  type="button"
-                  onclick="clearPhoto()"
-                  class="mt-2 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-semibold transition"
-                >
-                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                  </svg>
-                  Hapus Foto
-                </button>
-              </div>
+            <input
+              type="file"
+              id="fotoTemuanInput"
+              accept="image/*"
+              capture="environment"
+              required
+              onchange="handlePhotoFileChange(event, 'temuan')"
+              class="block w-full text-sm text-slate-600 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer"
+            />
+            <div id="temuanPhotoPreviewWrap" class="hidden mt-3">
+              <img id="temuanPhotoPreview" src="" alt="Preview Foto Temuan" class="h-44 w-auto rounded-xl border border-slate-200 object-cover shadow-sm" />
             </div>
           </div>
 
-          <!-- Submit Buttons -->
-          <div class="pt-3 flex flex-col sm:flex-row items-center justify-end gap-3">
+          <div class="pt-2 flex items-center justify-end gap-3">
             <button
               type="button"
               onclick="resetTemuanForm()"
-              class="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 text-sm font-semibold transition"
+              class="px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-100 transition cursor-pointer"
             >
-              Reset Form
+              Reset
             </button>
             <button
               type="submit"
               id="submitTemuanBtn"
-              class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition flex items-center justify-center gap-2"
+              class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-md shadow-indigo-200 transition cursor-pointer"
             >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
-              </svg>
-              <span>Kirim Data Temuan</span>
+              Kirim Temuan
             </button>
           </div>
         </form>
       </div>
     </section>
 
-    <!-- =========================================================
-         SECTION 3: FOLLOW UP TEMUAN
-    ========================================================= -->
-    <section id="view-followup" class="hidden space-y-6">
-      <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm">
-        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-          <div>
-            <h2 class="text-lg sm:text-xl font-bold text-slate-900">Follow Up Temuan Toko</h2>
-            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
-              Isi <span class="font-semibold text-slate-700">Keterangan Follow Up</span>, <span class="font-semibold text-slate-700">Tanggal Follow Up</span>, dan <span class="font-semibold text-slate-700">Foto Hasil Follow Up (Wajib)</span>.
-            </p>
-          </div>
-
-          <div class="flex flex-col sm:flex-row gap-2.5">
-            <select
-              id="followupFilterStatus"
-              onchange="renderFollowUpList()"
-              class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-            >
-              <option value="all">Semua Temuan</option>
-              <option value="belum" selected>Belum Di Follow Up</option>
-              <option value="sudah">Sudah Di Follow Up</option>
-            </select>
-
-            <input
-              type="text"
-              id="followupSearch"
-              oninput="renderFollowUpList()"
-              placeholder="Cari KDTK / Nama Toko..."
-              class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-            />
-          </div>
-        </div>
-      </div>
-
-      <div id="followupListContainer" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
-    </section>
-
-    <!-- =========================================================
-         SECTION 4: MENU ADMIN (LOGIN PASSWORD DATABASE + SETTING SPREADSHEET)
-    ========================================================= -->
-    <section id="view-admin" class="hidden max-w-3xl mx-auto space-y-6">
-      <!-- Login Form Card -->
-      <div id="adminLoginCard" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8">
-        <div class="mb-5 pb-4 border-b border-slate-100">
-          <h2 class="text-lg sm:text-xl font-bold text-slate-900">Login Menu Admin</h2>
-          <p class="text-xs sm:text-sm text-slate-500 mt-1">
-            Masukkan kredensial admin yang terdaftar pada tabel database <code class="text-indigo-600">password</code> di Google Spreadsheet (mode demo: <code class="text-slate-700">admin</code> / <code class="text-slate-700">123</code>).
+    <!-- ==================== TAB 3: FOLLOW UP TEMUAN ==================== -->
+    <section id="view-followup" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Follow Up Temuan</h2>
+          <p class="text-xs sm:text-sm text-slate-500">
+            Isi keterangan follow up, tanggal follow up, dan wajib melampirkan foto hasil follow up untuk setiap temuan.
           </p>
         </div>
+        <input
+          type="text"
+          id="followupSearchInput"
+          oninput="renderFollowUpList()"
+          placeholder="Cari KDTK atau nama toko..."
+          class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        />
+      </div>
 
-        <form id="adminLoginForm" onsubmit="handleAdminLogin(event)" class="space-y-4">
+      <div id="followUpCardsContainer" class="grid grid-cols-1 gap-4"></div>
+    </section>
+
+    <!-- ==================== TAB 4: ADMIN ==================== -->
+    <section id="view-admin" class="hidden space-y-6">
+      <!-- Form Login Admin (menggunakan tabel `password`) -->
+      <div id="adminLoginCard" class="max-w-md mx-auto bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+        <h2 class="text-lg font-bold text-slate-900">Login Admin</h2>
+        <p class="text-xs text-slate-500 mt-1">Masuk menggunakan kredensial pada sheet <code class="font-semibold">password</code>.</p>
+        <form onsubmit="handleAdminLogin(event)" class="mt-4 space-y-4">
           <div>
-            <label for="adminUsernameInput" class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1.5">
-              Username Admin <span class="text-rose-500">*</span>
-            </label>
+            <label for="adminUsername" class="block text-xs font-bold uppercase text-slate-700 mb-1">Username</label>
             <input
               type="text"
-              id="adminUsernameInput"
+              id="adminUsername"
               required
-              placeholder="Masukkan username admin"
-              class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              placeholder="admin"
+              class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
           </div>
-
           <div>
-            <label for="adminPasswordInput" class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1.5">
-              Password Admin <span class="text-rose-500">*</span>
-            </label>
+            <label for="adminPassword" class="block text-xs font-bold uppercase text-slate-700 mb-1">Password</label>
             <input
               type="password"
-              id="adminPasswordInput"
+              id="adminPassword"
               required
-              placeholder="Masukkan password admin"
-              class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              placeholder="••••••••"
+              class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
           </div>
-
-          <div class="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3">
-            <button
-              type="button"
-              onclick="syncAllData(true)"
-              class="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs sm:text-sm font-semibold transition"
-            >
-              Ambil Tabel Admin dari Spreadsheet
-            </button>
-            <button
-              type="submit"
-              id="adminLoginBtn"
-              class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition"
-            >
-              Masuk Menu Admin
-            </button>
-          </div>
+          <button
+            type="submit"
+            class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold transition cursor-pointer"
+          >
+            Masuk ke Panel Admin
+          </button>
         </form>
       </div>
 
-      <!-- Protected Admin Panel Card -->
-      <div id="adminPanelCard" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div class="px-6 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-slate-50/70">
+      <!-- Konten Admin Setelah Login -->
+      <div id="adminDashboardPanel" class="hidden space-y-6">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <h2 class="text-base sm:text-lg font-bold text-slate-900">Pengaturan Google Spreadsheet</h2>
+            <h2 class="text-lg font-bold text-slate-900">Panel Admin & Konfigurasi Spreadsheet</h2>
             <p class="text-xs text-slate-500">
-              Login sebagai: <span id="activeAdminName" class="font-semibold text-indigo-700">-</span> • Tabel: <code class="text-indigo-600">password</code>, <code class="text-indigo-600">mastertoko</code>, <code class="text-indigo-600">temuan</code>, <code class="text-indigo-600">follow_up</code>
+              URL GAS tersimpan permanen di seluruh perangkat dan tersinkronisasi otomatis.
             </p>
           </div>
-          <button
-            type="button"
-            onclick="handleAdminLogout()"
-            class="px-3.5 py-2 rounded-xl border border-rose-200 bg-white text-rose-600 hover:bg-rose-50 text-xs font-semibold transition self-start sm:self-auto"
-          >
-            Logout Admin
-          </button>
+          <div class="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onclick="setupSpreadsheetSheets()"
+              class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition cursor-pointer"
+            >
+              Inisialisasi Sheet GAS
+            </button>
+            <button
+              type="button"
+              onclick="handleAdminLogout()"
+              class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition cursor-pointer"
+            >
+              Logout
+            </button>
+          </div>
         </div>
 
-        <div class="p-6 space-y-5 text-xs sm:text-sm">
-          <div>
-            <label for="appsScriptUrlInput" class="block font-semibold text-slate-800 mb-1.5">
-              Google Apps Script Web App URL
-            </label>
+        <!-- Pengaturan URL GAS -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+          <h3 class="text-sm font-bold text-slate-900">URL Web App Google Apps Script</h3>
+          <div class="flex flex-col sm:flex-row gap-2">
             <input
               type="url"
-              id="appsScriptUrlInput"
-              placeholder="https://script.google.com/macros/s/AKfycb.../exec"
-              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              id="scriptUrlInput"
+              class="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
-            <p class="text-[11px] text-slate-500 mt-1">
-              Jika dibuka langsung dari Web App Google Apps Script, URL terdeteksi otomatis. Jika dikosongkan di luar Apps Script, mode demo lokal aktif.
-            </p>
+            <button
+              type="button"
+              onclick="saveScriptUrlFromAdmin()"
+              class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition cursor-pointer"
+            >
+              Simpan & Sync
+            </button>
           </div>
+        </div>
 
-          <div class="bg-slate-900 text-slate-100 rounded-xl p-4">
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-xs font-semibold text-emerald-400">Schema Kolom Spreadsheet (Code.gs)</span>
-              <button
-                type="button"
-                onclick="copySchemaSummary()"
-                class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1 rounded-lg transition"
-              >
-                Salin Schema
-              </button>
-            </div>
-            <pre id="schemaSummaryBlock" class="text-[11px] leading-relaxed overflow-x-auto text-slate-300"><code>password   : username, password, nama
-mastertoko : kdtk, nama_toko, as, am, alamat
-temuan     : id, tanggal, kdtk, nama_toko, as, am, kategori, tujuan, detail_temuan, foto_url
-follow_up  : id, temuan_id, kdtk, nama_toko, as, am, tanggal_followup, keterangan_followup, foto_followup_url, status</code></pre>
-          </div>
+        <!-- Tambah Master Toko -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+          <h3 class="text-sm font-bold text-slate-900">Tambah Data Master Toko (`mastertoko`)</h3>
+          <form onsubmit="handleAddMasterToko(event)" class="grid grid-cols-1 sm:grid-cols-5 gap-3">
+            <input
+              type="text"
+              id="newKdtk"
+              required
+              placeholder="KDTK (mis. T004)"
+              class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+            <input
+              type="text"
+              id="newNamaToko"
+              required
+              placeholder="Nama Toko"
+              class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+            <input
+              type="text"
+              id="newAs"
+              placeholder="Nama AS"
+              class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+            <input
+              type="text"
+              id="newAm"
+              placeholder="Nama AM"
+              class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+            <button
+              type="submit"
+              class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold transition cursor-pointer"
+            >
+              Tambah Toko
+            </button>
+          </form>
 
-          <div class="flex flex-wrap items-center justify-end gap-2.5 pt-2">
-            <button
-              type="button"
-              onclick="setupDatabaseFromAdmin()"
-              class="px-4 py-2 rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 font-semibold transition"
-            >
-              Auto-Buat Sheet Database
-            </button>
-            <button
-              type="button"
-              onclick="resetDemoData()"
-              class="px-4 py-2 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 font-semibold transition"
-            >
-              Reset Data Demo
-            </button>
-            <button
-              type="button"
-              onclick="saveSpreadsheetSettings()"
-              class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold transition"
-            >
-              Simpan &amp; Hubungkan
-            </button>
+          <div class="overflow-x-auto max-h-72 custom-scrollbar border border-slate-200 rounded-xl">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500 sticky top-0">
+                <tr>
+                  <th class="py-2.5 px-3">KDTK</th>
+                  <th class="py-2.5 px-3">Nama Toko</th>
+                  <th class="py-2.5 px-3">AS</th>
+                  <th class="py-2.5 px-3">AM</th>
+                </tr>
+              </thead>
+              <tbody id="adminMasterTokoBody" class="divide-y divide-slate-100"></tbody>
+            </table>
           </div>
         </div>
       </div>
     </section>
-
   </main>
 
-  <!-- =========================================================
-       MODAL 1: KIRIM KE WHATSAPP SETELAH INPUT TEMUAN
-  ========================================================= -->
-  <div id="whatsappModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-lg w-full shadow-xl border border-slate-200 overflow-hidden">
-      <div class="px-6 py-4 bg-emerald-600 text-white flex items-center justify-between">
-        <div class="flex items-center gap-2.5">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-          </svg>
-          <div>
-            <h3 class="font-bold text-base">Temuan Berhasil Dikirim!</h3>
-            <p class="text-xs text-emerald-100">Bagikan hasil inputan beserta link foto ke WhatsApp</p>
-          </div>
-        </div>
-        <button type="button" onclick="closeWhatsappModal()" class="text-emerald-100 hover:text-white p-1 rounded-lg">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
+  <!-- Modal Kirim ke WhatsApp Setelah Input Temuan -->
+  <div id="waModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-base font-bold text-slate-900">Temuan Tersimpan — Kirim ke WhatsApp</h3>
+        <button type="button" onclick="closeWaModal()" class="text-slate-400 hover:text-slate-600 text-xl font-bold cursor-pointer">&times;</button>
       </div>
-
-      <div class="p-6 space-y-4">
-        <div>
-          <label for="waTargetNumber" class="block text-xs font-semibold text-slate-700 mb-1">
-            Nomor WhatsApp Tujuan (Opsional, format 628xxx)
-          </label>
-          <input
-            type="text"
-            id="waTargetNumber"
-            oninput="updateWhatsappLink()"
-            placeholder="Contoh: 6281234567890 (kosongkan untuk pilih kontak di WA)"
-            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
-          />
-        </div>
-
-        <div>
-          <div class="flex items-center justify-between mb-1">
-            <label class="block text-xs font-semibold text-slate-700">Preview Pesan WhatsApp</label>
-            <button
-              type="button"
-              onclick="copyWhatsappMessage()"
-              class="text-xs font-semibold text-indigo-600 hover:text-indigo-700"
-            >
-              Salin Teks
-            </button>
-          </div>
-          <textarea
-            id="waMessagePreview"
-            rows="10"
-            oninput="updateWhatsappLink()"
-            class="w-full p-3.5 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm text-slate-800 font-sans focus:outline-none focus:ring-2 focus:ring-emerald-500"
-          ></textarea>
-          <p id="waPhotoNote" class="hidden text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mt-2">
-            Link foto disertakan pada pesan di atas (URL Google Drive bila terhubung Spreadsheet, atau status foto lokal pada mode demo).
-          </p>
-        </div>
-
-        <div class="flex flex-col sm:flex-row gap-2.5 pt-2">
-          <button
-            type="button"
-            onclick="closeWhatsappModal()"
-            class="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 text-sm font-semibold transition"
-          >
-            Tutup
-          </button>
-          <a
-            id="waSendAnchor"
-            href="#"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="flex-1 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold text-center shadow-sm transition flex items-center justify-center gap-2"
-          >
-            <span>Kirim ke WhatsApp</span>
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-            </svg>
-          </a>
-        </div>
+      <div class="space-y-2 text-xs text-slate-600">
+        <p class="font-semibold text-slate-800">Ringkasan Pesan & Link Foto:</p>
+        <textarea
+          id="waMessagePreview"
+          rows="9"
+          class="w-full p-3 rounded-xl border border-slate-300 bg-slate-50 text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+        ></textarea>
+      </div>
+      <div class="flex flex-wrap items-center justify-end gap-2 pt-2">
+        <button
+          type="button"
+          onclick="copyWaMessage()"
+          class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+        >
+          Salin Pesan
+        </button>
+        <button
+          type="button"
+          onclick="openWhatsAppShare()"
+          class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition cursor-pointer"
+        >
+          Buka WhatsApp
+        </button>
       </div>
     </div>
   </div>
 
-  <!-- =========================================================
-       MODAL 2: LIGHTBOX FOTO
-  ========================================================= -->
-  <div id="photoModal" class="hidden fixed inset-0 z-50 bg-slate-900/80 flex items-center justify-center p-4" onclick="closePhotoModal()">
-    <div class="bg-white rounded-2xl max-w-xl w-full overflow-hidden shadow-2xl" onclick="event.stopPropagation()">
-      <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
-        <span id="photoModalTitle" class="text-sm font-bold text-slate-800">Foto Temuan</span>
-        <button type="button" onclick="closePhotoModal()" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
+  <!-- Modal Lihat Foto -->
+  <div id="photoModal" class="hidden fixed inset-0 z-50 bg-slate-900/75 flex items-center justify-center p-4" onclick="closePhotoModal()">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-4 shadow-2xl space-y-3" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between">
+        <h3 id="photoModalTitle" class="text-sm font-bold text-slate-900">Foto Lampiran</h3>
+        <button type="button" onclick="closePhotoModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold cursor-pointer">&times;</button>
       </div>
-      <div class="p-4 bg-slate-100 flex items-center justify-center">
-        <img id="photoModalImg" src="" alt="Foto Temuan Detail" class="max-h-[70vh] w-auto rounded-xl object-contain" />
+      <div class="flex items-center justify-center bg-slate-100 rounded-xl overflow-hidden max-h-[70vh]">
+        <img id="photoModalImg" src="" alt="Foto" class="max-h-[68vh] w-auto object-contain" />
+      </div>
+      <div class="flex justify-end">
+        <a id="photoModalLink" href="#" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-indigo-600 hover:underline">
+          Buka link foto di tab baru
+        </a>
       </div>
     </div>
   </div>
 
-  <!-- =========================================================
-       JAVASCRIPT APPLICATION LOGIC
-  ========================================================= -->
   <script>
-    const STORAGE_KEYS = {
-      SCRIPT_URL: 'audit_toko_script_url_v1',
-      MASTER_TOKO: 'audit_toko_mastertoko_v1',
-      TEMUAN: 'audit_toko_temuan_v1',
-      FOLLOW_UP: 'audit_toko_followup_v1',
-      ADMIN_USERS: 'audit_toko_password_table_v1'
-    };
+    // Konfigurasi utama aplikasi & URL Google Apps Script permanen
+    const STORAGE_KEY_DB = 'TEMUAN_FOLLOWUP_DB_V1';
+    const STORAGE_KEY_SCRIPT_URL = 'TEMUAN_FOLLOWUP_SCRIPT_URL';
+    const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyIWS2J10bCLjkZ8qm5Z2nmssk9cvTK-QlYoAg4t9Kw7YeMXTewqTbj6icUW6UxwCFn/exec';
+    const AUTO_SYNC_INTERVAL_MS = 30000;
+    const ITEMS_PER_PAGE = 5;
 
-    const DEFAULT_ADMIN_USERS = [
-      { username: 'admin', password: '123', nama: 'Administrator' }
-    ];
+    const CATEGORIES = ['Printer', 'Monitor', 'Scaner', 'Fingerprint', 'CPU', 'UPS', 'ITV', 'Lain2'];
+    const DEPARTMENTS = ['EDP', 'GA', 'DEV', 'PROJECT', 'FRC', 'ACL', 'AREA'];
 
-    const DEFAULT_MASTER_TOKO = [
-      { kdtk: 'T001', nama_toko: 'Toko Merdeka Raya', as: 'Rudi Hartono', am: 'Budi Santoso', alamat: 'Jl. Merdeka No. 12' },
-      { kdtk: 'T002', nama_toko: 'Toko Nusantara Jaya', as: 'Rudi Hartono', am: 'Budi Santoso', alamat: 'Jl. Sudirman No. 45' },
-      { kdtk: 'T003', nama_toko: 'Toko Cahaya Abadi', as: 'Siti Aminah', am: 'Budi Santoso', alamat: 'Jl. Diponegoro No. 88' },
-      { kdtk: 'T004', nama_toko: 'Toko Sentosa Makmur', as: 'Siti Aminah', am: 'Dewi Kusuma', alamat: 'Jl. Ahmad Yani No. 21' },
-      { kdtk: 'T005', nama_toko: 'Toko Harapan Baru', as: 'Andi Wijaya', am: 'Dewi Kusuma', alamat: 'Jl. Kartini No. 9' },
-      { kdtk: 'T006', nama_toko: 'Toko Pelangi Indah', as: 'Andi Wijaya', am: 'Dewi Kusuma', alamat: 'Jl. Pahlawan No. 104' }
-    ];
-
-    const DEFAULT_TEMUAN = [
-      {
-        id: 'TMN-1001',
-        tanggal: '2026-11-26',
-        kdtk: 'T001',
-        nama_toko: 'Toko Merdeka Raya',
-        as: 'Rudi Hartono',
-        am: 'Budi Santoso',
-        kategori: 'Printer',
-        tujuan: 'EDP',
-        detail_temuan: 'Printer kasir no. 2 hasil cetak struk garis putus-putus dan perlu pembersihan thermal head.',
-        foto_url: 'https://placehold.co/600x400/e0e7ff/3730a3?text=Foto+Temuan+T001'
-      },
-      {
-        id: 'TMN-1002',
-        tanggal: '2026-11-27',
-        kdtk: 'T002',
-        nama_toko: 'Toko Nusantara Jaya',
-        as: 'Rudi Hartono',
-        am: 'Budi Santoso',
-        kategori: 'UPS',
-        tujuan: 'EDP',
-        detail_temuan: 'Baterai UPS server mini cepat drop saat uji coba mati lampu.',
-        foto_url: 'https://placehold.co/600x400/fef3c7/92400e?text=Foto+Temuan+T002'
-      },
-      {
-        id: 'TMN-1003',
-        tanggal: '2026-11-28',
-        kdtk: 'T003',
-        nama_toko: 'Toko Cahaya Abadi',
-        as: 'Siti Aminah',
-        am: 'Budi Santoso',
-        kategori: 'Scaner',
-        tujuan: 'AREA',
-        detail_temuan: 'Barcode scanner meja kasir 1 lambat membaca kode QR/barcode tertentu.',
-        foto_url: 'https://placehold.co/600x400/dcfce7/166534?text=Foto+Temuan+T003'
-      },
-      {
-        id: 'TMN-1004',
-        tanggal: '2026-11-29',
-        kdtk: 'T004',
-        nama_toko: 'Toko Sentosa Makmur',
-        as: 'Siti Aminah',
-        am: 'Dewi Kusuma',
-        kategori: 'Fingerprint',
-        tujuan: 'GA',
-        detail_temuan: 'Mesin absensi fingerprint di ruang belakang layar berkedip dan perlu kalibrasi.',
-        foto_url: 'https://placehold.co/600x400/fee2e2/991b1b?text=Foto+Temuan+T004'
-      }
-    ];
-
-    const DEFAULT_FOLLOW_UP = [
-      {
-        id: 'FUP-2001',
-        temuan_id: 'TMN-1001',
-        kdtk: 'T001',
-        nama_toko: 'Toko Merdeka Raya',
-        as: 'Rudi Hartono',
-        am: 'Budi Santoso',
-        tanggal_followup: '2026-11-27',
-        keterangan_followup: 'Thermal head printer sudah dibersihkan dan kertas struk diganti baru; hasil cetak normal.',
-        foto_followup_url: 'https://placehold.co/600x400/d1fae5/065f46?text=Foto+FollowUp+T001',
-        status: 'Sudah Follow Up'
-      }
-    ];
-
-    let state = {
-      scriptUrl: '',
-      adminUsers: [],
-      isAdminAuthenticated: false,
-      currentAdmin: null,
-      mastertoko: [],
+    let appState = {
+      password: [{ username: 'admin', password: '123', nama: 'Administrator' }],
+      mastertoko: [
+        { kdtk: 'T001', nama_toko: 'Toko Merdeka Raya', as: 'Rudi Hartono', am: 'Budi Santoso', alamat: 'Jl. Merdeka No. 12' },
+        { kdtk: 'T002', nama_toko: 'Toko Nusantara Jaya', as: 'Rudi Hartono', am: 'Budi Santoso', alamat: 'Jl. Sudirman No. 45' },
+        { kdtk: 'T003', nama_toko: 'Toko Cahaya Abadi', as: 'Siti Aminah', am: 'Budi Santoso', alamat: 'Jl. Diponegoro No. 88' }
+      ],
       temuan: [],
-      follow_up: [],
-      selectedStore: null,
-      photoDataUrl: '',
-      activeTab: 'dashboard',
-      dashboardPage: 1,
-      dashboardPageSize: 5
+      follow_up: []
     };
 
-    /**
-     * Inisialisasi aplikasi saat halaman selesai dimuat.
-     */
-    document.addEventListener('DOMContentLoaded', () => {
+    let currentTab = 'dashboard';
+    let currentDashboardPage = 1;
+    let isAdminAuthenticated = false;
+    let temuanPhotoBase64 = '';
+    let followUpPhotoMap = {};
+    let lastWaText = '';
+
+    // Mengambil URL Web App GAS aktif (mendukung hash URL, localStorage, dan DEFAULT_SCRIPT_URL)
+    function getScriptUrl() {
       try {
-        const autoDetectedUrl = detectAppsScriptUrl();
-        const savedUrl = localStorage.getItem(STORAGE_KEYS.SCRIPT_URL) || '';
-        state.scriptUrl = autoDetectedUrl || savedUrl || '';
-        if (autoDetectedUrl && autoDetectedUrl !== savedUrl) {
-          localStorage.setItem(STORAGE_KEYS.SCRIPT_URL, autoDetectedUrl);
-        }
-
-        loadLocalState();
-        updateConnectionBadge();
-        renderAdminView();
-        renderAll();
-
-        if (state.scriptUrl) {
-          syncAllData(false);
-        }
-
-        document.addEventListener('click', (e) => {
-          const wrapper = document.getElementById('kdtkSearchInput')?.parentElement?.parentElement;
-          const resultsBox = document.getElementById('storeSearchResults');
-          if (wrapper && resultsBox && !wrapper.contains(e.target)) {
-            resultsBox.classList.add('hidden');
+        const hash = window.location.hash || '';
+        const match = hash.match(/scriptUrl=([^&]+)/i);
+        if (match && match[1]) {
+          const decoded = decodeURIComponent(match[1]).trim();
+          if (decoded.startsWith('http')) {
+            localStorage.setItem(STORAGE_KEY_SCRIPT_URL, decoded);
+            return decoded;
           }
-        });
+        }
       } catch (err) {
-        console.error('Initialization error:', err);
-        showToast('Terjadi kesalahan saat memuat aplikasi.', 'error');
+        // Abaikan jika hash tidak valid
       }
-    });
 
-    /**
-     * Mendeteksi URL Google Apps Script Web App jika aplikasi dibuka langsung dari /exec.
-     */
-    function detectAppsScriptUrl() {
-      try {
-        const href = String(window.location.href || '');
-        if (href.includes('script.google.com/macros/s/') || href.includes('script.googleusercontent.com')) {
-          const cleanUrl = href.split('?')[0].split('#')[0];
-          if (cleanUrl.startsWith('https://script.google.com/macros/s/')) {
-            return cleanUrl;
-          }
-        }
-      } catch (e) {
-        console.warn('URL auto-detect skipped:', e);
+      const saved = (localStorage.getItem(STORAGE_KEY_SCRIPT_URL) || '').trim();
+      return saved || DEFAULT_SCRIPT_URL.trim();
+    }
+
+    function setScriptUrl(url) {
+      const clean = String(url || '').trim() || DEFAULT_SCRIPT_URL.trim();
+      if (clean) {
+        localStorage.setItem(STORAGE_KEY_SCRIPT_URL, clean);
+      } else {
+        localStorage.removeItem(STORAGE_KEY_SCRIPT_URL);
       }
-      return '';
+      updateConnectionBadge(Boolean(clean));
     }
 
-    /**
-     * Memuat data dari localStorage atau menggunakan nilai default.
-     */
-    function loadLocalState() {
-      const savedAdmin = localStorage.getItem(STORAGE_KEYS.ADMIN_USERS);
-      const savedMaster = localStorage.getItem(STORAGE_KEYS.MASTER_TOKO);
-      const savedTemuan = localStorage.getItem(STORAGE_KEYS.TEMUAN);
-      const savedFollowUp = localStorage.getItem(STORAGE_KEYS.FOLLOW_UP);
-
-      state.adminUsers = savedAdmin ? JSON.parse(savedAdmin) : [...DEFAULT_ADMIN_USERS];
-      state.mastertoko = savedMaster ? JSON.parse(savedMaster) : [...DEFAULT_MASTER_TOKO];
-      state.temuan = savedTemuan ? JSON.parse(savedTemuan) : [...DEFAULT_TEMUAN];
-      state.follow_up = savedFollowUp ? JSON.parse(savedFollowUp) : [...DEFAULT_FOLLOW_UP];
-
-      if (!savedAdmin) localStorage.setItem(STORAGE_KEYS.ADMIN_USERS, JSON.stringify(state.adminUsers));
-      if (!savedMaster) localStorage.setItem(STORAGE_KEYS.MASTER_TOKO, JSON.stringify(state.mastertoko));
-      if (!savedTemuan) localStorage.setItem(STORAGE_KEYS.TEMUAN, JSON.stringify(state.temuan));
-      if (!savedFollowUp) localStorage.setItem(STORAGE_KEYS.FOLLOW_UP, JSON.stringify(state.follow_up));
-    }
-
-    /**
-     * Menyimpan perubahan state lokal ke localStorage.
-     */
-    function persistLocalState() {
-      localStorage.setItem(STORAGE_KEYS.ADMIN_USERS, JSON.stringify(state.adminUsers));
-      localStorage.setItem(STORAGE_KEYS.MASTER_TOKO, JSON.stringify(state.mastertoko));
-      localStorage.setItem(STORAGE_KEYS.TEMUAN, JSON.stringify(state.temuan));
-      localStorage.setItem(STORAGE_KEYS.FOLLOW_UP, JSON.stringify(state.follow_up));
-    }
-
-    /**
-     * Memperbarui badge status koneksi Spreadsheet / Demo Lokal.
-     */
-    function updateConnectionBadge() {
+    function updateConnectionBadge(connected) {
       const badge = document.getElementById('connectionBadge');
-      if (!badge) return;
+      const dot = document.getElementById('connectionDot');
+      const text = document.getElementById('connectionText');
+      if (!badge || !dot || !text) return;
 
-      if (state.scriptUrl && state.scriptUrl.trim() !== '') {
+      if (connected) {
         badge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full font-medium bg-emerald-50 text-emerald-700 border border-emerald-200';
-        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Google Spreadsheet Terhubung';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        text.textContent = 'Tersambung database';
       } else {
         badge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full font-medium bg-amber-50 text-amber-700 border border-amber-200';
-        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Mode Demo Lokal';
+        dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+        text.textContent = 'Mode Lokal';
       }
     }
 
-    /**
-     * Mengambil data terbaru dari Google Apps Script Web App.
-     */
-    async function syncAllData(showFeedback = true) {
-      const icon = document.getElementById('syncIcon');
-      if (icon) icon.classList.add('animate-spin');
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+      const colorMap = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        warning: 'bg-amber-500 text-slate-950',
+        info: 'bg-slate-800 text-white'
+      };
+      const el = document.createElement('div');
+      el.className = `px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-semibold pointer-events-auto transition ${colorMap[type] || colorMap.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 250);
+      }, 3500);
+    }
 
+    function saveLocalCache() {
       try {
-        if (!state.scriptUrl && !hasGoogleScriptRun()) {
-          loadLocalState();
-          renderAll();
-          if (showFeedback) showToast('Data lokal dimuat ulang (Mode Demo).', 'info');
-          return;
-        }
-
-        const data = await callBackendGet('getAll');
-        if (!data || !data.ok) {
-          throw new Error((data && data.error) || 'Respons spreadsheet tidak valid');
-        }
-
-        const passwordRows = Array.isArray(data.password) ? data.password : (Array.isArray(data.admin) ? data.admin : []);
-        if (passwordRows.length > 0) {
-          state.adminUsers = passwordRows.map(a => ({
-            username: String(a.username || a.user || '').trim(),
-            password: String(a.password || a.pass || '').trim(),
-            nama: String(a.nama || a.username || 'Admin').trim()
-          }));
-        }
-        if (Array.isArray(data.mastertoko) && data.mastertoko.length > 0) {
-          state.mastertoko = data.mastertoko.map(r => ({
-            kdtk: String(r.kdtk || '').trim(),
-            nama_toko: String(r.nama_toko || '').trim(),
-            as: String(r.as || r.AS || '').trim(),
-            am: String(r.am || r.AM || '').trim(),
-            alamat: String(r.alamat || '').trim()
-          }));
-        }
-        if (Array.isArray(data.temuan)) {
-          state.temuan = data.temuan;
-        }
-        if (Array.isArray(data.follow_up)) {
-          state.follow_up = data.follow_up;
-        }
-
-        persistLocalState();
-        renderAll();
-        if (showFeedback) showToast('Berhasil sinkronisasi dengan Google Spreadsheet!', 'success');
+        localStorage.setItem(STORAGE_KEY_DB, JSON.stringify(appState));
       } catch (err) {
-        console.error('Sync error:', err);
-        const isNetworkErr = String(err.message || '').includes('NetworkError') || String(err.message || '').includes('Failed to fetch');
-        const detailMsg = isNetworkErr
-          ? 'Koneksi jaringan/CORS diblokir. Pastikan Web App Apps Script sudah di-Deploy sebagai "Anyone" dan URL berakhiran /exec.'
-          : err.message;
-        if (showFeedback) showToast(`Gagal sync spreadsheet: ${detailMsg}. Menggunakan data lokal.`, 'error');
-      } finally {
-        if (icon) icon.classList.remove('animate-spin');
+        // Jika kuota localStorage penuh karena foto besar, simpan tanpa data base64 panjang
+        try {
+          const lightState = {
+            ...appState,
+            temuan: appState.temuan.map(t => ({
+              ...t,
+              foto_url: t.foto_url && t.foto_url.startsWith('data:') ? '[Foto tersimpan di GAS]' : t.foto_url
+            })),
+            follow_up: appState.follow_up.map(f => ({
+              ...f,
+              foto_followup_url: f.foto_followup_url && f.foto_followup_url.startsWith('data:') ? '[Foto tersimpan di GAS]' : f.foto_followup_url
+            }))
+          };
+          localStorage.setItem(STORAGE_KEY_DB, JSON.stringify(lightState));
+        } catch (e2) {
+          // Abaikan error penyimpanan lokal
+        }
       }
     }
 
-    /**
-     * Mengecek apakah aplikasi berjalan di dalam lingkungan google.script.run.
-     */
-    function hasGoogleScriptRun() {
+    function loadLocalCache() {
       try {
-        return typeof google !== 'undefined' &&
-          google.script &&
-          google.script.run &&
-          typeof google.script.run.apiRequest === 'function';
-      } catch (e) {
-        return false;
+        const raw = localStorage.getItem(STORAGE_KEY_DB);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          if (Array.isArray(parsed.password) && parsed.password.length > 0) appState.password = parsed.password;
+          if (Array.isArray(parsed.mastertoko) && parsed.mastertoko.length > 0) appState.mastertoko = parsed.mastertoko;
+          if (Array.isArray(parsed.temuan)) appState.temuan = parsed.temuan;
+          if (Array.isArray(parsed.follow_up)) appState.follow_up = parsed.follow_up;
+        }
+      } catch (err) {
+        // Abaikan error parsing cache
       }
     }
 
-    /**
-     * Menjalankan request GET melalui google.script.run bila tersedia, atau fetch() ke Web App URL.
-     */
-    async function callBackendGet(actionName) {
-      if (hasGoogleScriptRun()) {
-        return await new Promise((resolve, reject) => {
+    // Memanggil backend Google Apps Script via google.script.run atau HTTP fetch ke Web App URL
+    function callBackend(payload) {
+      const scriptUrl = getScriptUrl();
+      const enrichedPayload = { ...payload, scriptUrl };
+
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        return new Promise((resolve, reject) => {
           google.script.run
             .withSuccessHandler(res => resolve(res))
-            .withFailureHandler(err => reject(new Error(err && err.message ? err.message : String(err))))
-            .apiRequest({ action: actionName });
+            .withFailureHandler(err => reject(new Error(err && err.message ? err.message : 'Gagal memanggil GAS')))
+            .apiRequest(enrichedPayload);
         });
       }
 
-      const targetUrl = validateScriptUrl(state.scriptUrl);
-      const sep = targetUrl.includes('?') ? '&' : '?';
-      const res = await fetch(`${targetUrl}${sep}action=${encodeURIComponent(actionName)}&t=${Date.now()}`, {
-        method: 'GET',
-        redirect: 'follow',
-        cache: 'no-store'
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return await res.json();
-    }
-
-    /**
-     * Validasi format URL Web App Google Apps Script.
-     */
-    function validateScriptUrl(rawUrl) {
-      const clean = String(rawUrl || '').trim();
-      if (!clean) throw new Error('URL Google Apps Script belum diisi.');
-      if (!clean.startsWith('https://script.google.com/macros/s/')) {
-        throw new Error('URL harus diawali https://script.google.com/macros/s/ dan berakhiran /exec');
-      }
-      return clean;
-    }
-
-    /**
-     * Mengirim payload POST ke Google Apps Script Web App (atau google.script.run).
-     */
-    async function postToSpreadsheet(payload) {
-      if (hasGoogleScriptRun()) {
-        const json = await new Promise((resolve, reject) => {
-          google.script.run
-            .withSuccessHandler(res => resolve(res))
-            .withFailureHandler(err => reject(new Error(err && err.message ? err.message : String(err))))
-            .apiRequest(payload);
-        });
-        if (!json || !json.ok) throw new Error((json && json.error) || 'Gagal menyimpan ke spreadsheet');
-        return json;
+      if (!scriptUrl) {
+        return Promise.resolve({ ok: false, localOnly: true });
       }
 
-      if (!state.scriptUrl) return { skipped: true };
-      const targetUrl = validateScriptUrl(state.scriptUrl);
-      const res = await fetch(targetUrl, {
+      const isReadAction = !payload || payload.action === 'getAll';
+      if (isReadAction) {
+        const sep = scriptUrl.includes('?') ? '&' : '?';
+        const urlWithParams = `${scriptUrl}${sep}action=getAll&t=${Date.now()}`;
+        return fetch(urlWithParams, { method: 'GET', redirect: 'follow' })
+          .then(resp => {
+            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+            return resp.json();
+          });
+      }
+
+      return fetch(scriptUrl, {
         method: 'POST',
         redirect: 'follow',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(payload)
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const json = await res.json();
-      if (!json || !json.ok) throw new Error((json && json.error) || 'Gagal menyimpan ke spreadsheet');
-      return json;
+        body: JSON.stringify(enrichedPayload)
+      })
+        .then(resp => {
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          return resp.json();
+        })
+        .catch(() => {
+          // Fallback no-cors jika lingkungan browser memblokir pembacaan respons redirect
+          return fetch(scriptUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(enrichedPayload)
+          }).then(() => ({ ok: true, opaque: true }));
+        });
     }
 
-    /**
-     * Berpindah antar tab menu utama.
-     */
-    function switchTab(tabName) {
-      state.activeTab = tabName;
+    async function syncAllData(showNotification = false) {
+      const syncIcon = document.getElementById('syncIcon');
+      if (syncIcon) syncIcon.classList.add('animate-spin');
 
+      try {
+        const res = await callBackend({ action: 'getAll' });
+        if (res && res.ok && !res.opaque) {
+          if (Array.isArray(res.password) && res.password.length > 0) {
+            appState.password = res.password;
+          }
+          if (Array.isArray(res.mastertoko) && res.mastertoko.length > 0) {
+            appState.mastertoko = res.mastertoko;
+          }
+          if (Array.isArray(res.temuan)) {
+            appState.temuan = res.temuan;
+          }
+          if (Array.isArray(res.follow_up)) {
+            appState.follow_up = res.follow_up;
+          }
+          saveLocalCache();
+          renderAll();
+          updateConnectionBadge(true);
+          const nowStr = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          const syncLabel = document.getElementById('lastSyncLabel');
+          if (syncLabel) syncLabel.textContent = `Sync: ${nowStr}`;
+          if (showNotification) showToast('Data tersinkronisasi dengan Google Spreadsheet.', 'success');
+        }
+      } catch (err) {
+        updateConnectionBadge(Boolean(getScriptUrl()));
+        if (showNotification) {
+          showToast(`Gagal sync spreadsheet: ${err.message}. Menggunakan data lokal.`, 'warning');
+        }
+      } finally {
+        if (syncIcon) syncIcon.classList.remove('animate-spin');
+      }
+    }
+
+    // Navigasi Tab
+    function switchTab(tabName) {
+      currentTab = tabName;
       const views = ['dashboard', 'input', 'followup', 'admin'];
       views.forEach(v => {
-        const el = document.getElementById(`view-${v}`);
-        const tabBtn = document.getElementById(`tab-${v}`);
-        if (el) el.classList.toggle('hidden', v !== tabName);
-        if (tabBtn) {
-          if (v === tabName) {
-            tabBtn.className = tabBtn.className
-              .replace('text-slate-600 hover:text-slate-900', '')
-              .concat(' bg-white text-indigo-600 shadow-sm');
-          } else {
-            tabBtn.className = tabBtn.className
-              .replace(' bg-white text-indigo-600 shadow-sm', '')
-              .concat(' text-slate-600 hover:text-slate-900');
-          }
+        const section = document.getElementById(`view-${v}`);
+        if (section) {
+          if (v === tabName) section.classList.remove('hidden');
+          else section.classList.add('hidden');
         }
       });
 
-      if (tabName === 'admin') {
-        renderAdminView();
-      }
-      renderAll();
-    }
-
-    function renderAll() {
-      renderDashboard();
-      renderFollowUpList();
-      updatePendingBadge();
-    }
-
-    function changeDashboardPage(delta) {
-      state.dashboardPage = Math.max(1, (state.dashboardPage || 1) + delta);
-      renderDashboard();
-    }
-
-    function resetDashboardPage() {
-      state.dashboardPage = 1;
-      renderDashboard();
-    }
-
-    function getFollowUpForTemuan(temuanId) {
-      return state.follow_up.find(f => String(f.temuan_id) === String(temuanId)) || null;
-    }
-
-    function updatePendingBadge() {
-      const pendingCount = state.temuan.filter(t => !getFollowUpForTemuan(t.id)).length;
-      const badge = document.getElementById('pendingBadgeCount');
-      if (badge) badge.textContent = pendingCount;
-    }
-
-    /* =====================================================================
-       DASHBOARD RENDERING
-    ===================================================================== */
-    function renderDashboard() {
-      const total = state.temuan.length;
-      const sudahIds = new Set(state.follow_up.map(f => String(f.temuan_id)));
-      const sudahCount = state.temuan.filter(t => sudahIds.has(String(t.id))).length;
-      const belumCount = Math.max(0, total - sudahCount);
-      const persenSudah = total > 0 ? Math.round((sudahCount / total) * 100) : 0;
-      const persenBelum = total > 0 ? 100 - persenSudah : 0;
-
-      const categoryCounts = {};
-      state.temuan.forEach(t => {
-        const cat = t.kategori || 'Lain2';
-        categoryCounts[cat] = (categoryCounts[cat] || 0) + 1;
-      });
-      const sortedCategories = Object.entries(categoryCounts).sort((a, b) => b[1] - a[1]);
-
-      const deptOrder = ['EDP', 'GA', 'DEV', 'PROJECT', 'FRC', 'ACL', 'AREA'];
-      const deptCounts = {};
-      deptOrder.forEach(d => { deptCounts[d] = 0; });
-      state.temuan.forEach(t => {
-        const dept = String(t.tujuan || 'Lain2').trim() || 'Lain2';
-        deptCounts[dept] = (deptCounts[dept] || 0) + 1;
-      });
-      const sortedDepts = Object.entries(deptCounts).sort((a, b) => b[1] - a[1]);
-
-      document.getElementById('statTotalTemuan').textContent = total;
-      document.getElementById('statSudahFollowUp').textContent = sudahCount;
-      document.getElementById('statBelumFollowUp').textContent = belumCount;
-      document.getElementById('statPersenFollowUp').textContent = `${persenSudah}% sudah di-follow up`;
-      document.getElementById('statJumlahKategori').textContent = sortedCategories.length;
-
-      document.getElementById('progressSudahText').textContent = `${sudahCount} / ${total} (${persenSudah}%)`;
-      document.getElementById('progressBelumText').textContent = `${belumCount} / ${total} (${persenBelum}%)`;
-      document.getElementById('progressSudahBar').style.width = `${persenSudah}%`;
-      document.getElementById('progressBelumBar').style.width = `${persenBelum}%`;
-
-      const catContainer = document.getElementById('categoryBreakdownList');
-      if (sortedCategories.length === 0) {
-        catContainer.innerHTML = `<p class="text-sm text-slate-400 py-4 text-center">Belum ada data temuan per kategori.</p>`;
-      } else {
-        catContainer.innerHTML = sortedCategories.map(([cat, count]) => {
-          const pct = total > 0 ? Math.round((count / total) * 100) : 0;
-          return `
-            <div>
-              <div class="flex items-center justify-between text-xs sm:text-sm mb-1">
-                <span class="font-semibold text-slate-700">${escapeHtml(cat)}</span>
-                <span class="font-bold text-slate-900">${count} <span class="text-xs font-normal text-slate-500">(${pct}%)</span></span>
-              </div>
-              <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
-                <div class="h-full bg-indigo-600 rounded-full transition-all duration-500" style="width: ${pct}%"></div>
-              </div>
-            </div>
-          `;
-        }).join('');
-      }
-
-      const deptContainer = document.getElementById('departmentBreakdownList');
-      if (deptContainer) {
-        deptContainer.innerHTML = sortedDepts.map(([dept, count]) => {
-          const pct = total > 0 ? Math.round((count / total) * 100) : 0;
-          return `
-            <div>
-              <div class="flex items-center justify-between text-xs sm:text-sm mb-1">
-                <span class="font-semibold text-slate-700">${escapeHtml(dept)}</span>
-                <span class="font-bold text-slate-900">${count} <span class="text-xs font-normal text-slate-500">(${pct}%)</span></span>
-              </div>
-              <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
-                <div class="h-full bg-emerald-600 rounded-full transition-all duration-500" style="width: ${pct}%"></div>
-              </div>
-            </div>
-          `;
-        }).join('');
-      }
-
-      const query = (document.getElementById('dashboardSearch')?.value || '').trim().toLowerCase();
-      const filteredTemuan = state.temuan.filter(t => {
-        if (!query) return true;
-        return (
-          String(t.kdtk || '').toLowerCase().includes(query) ||
-          String(t.nama_toko || '').toLowerCase().includes(query) ||
-          String(t.as || '').toLowerCase().includes(query) ||
-          String(t.am || '').toLowerCase().includes(query) ||
-          String(t.kategori || '').toLowerCase().includes(query) ||
-          String(t.tujuan || '').toLowerCase().includes(query) ||
-          String(t.detail_temuan || '').toLowerCase().includes(query)
-        );
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const isActive = btn.getAttribute('data-tab') === tabName;
+        btn.className = isActive
+          ? 'nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer bg-indigo-600 text-white shadow-sm inline-flex items-center gap-1.5'
+          : 'nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200 inline-flex items-center gap-1.5';
       });
 
-      const tbody = document.getElementById('dashboardTableBody');
-      if (filteredTemuan.length === 0) {
-        tbody.innerHTML = `
-          <tr>
-            <td colspan="7" class="py-8 px-4 text-center text-slate-400">
-              Tidak ada data temuan yang cocok.
-            </td>
-          </tr>
-        `;
-        renderDashboardPagination(0, 1, 1);
-        return;
-      }
-
-      const ordered = [...filteredTemuan].reverse();
-      const pageSize = state.dashboardPageSize || 5;
-      const totalPages = Math.max(1, Math.ceil(ordered.length / pageSize));
-      if (state.dashboardPage > totalPages) {
-        state.dashboardPage = totalPages;
-      }
-      if (state.dashboardPage < 1) {
-        state.dashboardPage = 1;
-      }
-
-      const startIdx = (state.dashboardPage - 1) * pageSize;
-      const pageItems = ordered.slice(startIdx, startIdx + pageSize);
-
-      tbody.innerHTML = pageItems.map(t => {
-        const fup = getFollowUpForTemuan(t.id);
-        const isDone = Boolean(fup);
-        const statusBadge = isDone
-          ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-               <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Sudah Follow Up
-             </span>`
-          : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
-               <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>Belum Follow Up
-             </span>`;
-
-        const photoButtons = [];
-        if (t.foto_url) {
-          photoButtons.push(`<button type="button" onclick="openPhotoModal('${encodeURIComponent(t.foto_url)}', '${escapeAttr('Foto Temuan - ' + t.kdtk + ' ' + t.nama_toko)}')" class="inline-flex items-center gap-1 text-indigo-600 hover:underline font-medium text-xs">Foto Temuan</button>`);
-        }
-        if (fup && fup.foto_followup_url) {
-          photoButtons.push(`<button type="button" onclick="openPhotoModal('${encodeURIComponent(fup.foto_followup_url)}', '${escapeAttr('Foto Follow Up - ' + t.kdtk + ' ' + t.nama_toko)}')" class="inline-flex items-center gap-1 text-emerald-600 hover:underline font-medium text-xs">Foto FU</button>`);
-        }
-        const photoCell = photoButtons.length > 0
-          ? `<div class="flex flex-col items-start gap-1">${photoButtons.join('')}</div>`
-          : `<span class="text-slate-400 text-xs">-</span>`;
-
-        return `
-          <tr class="hover:bg-slate-50/80 transition">
-            <td class="py-3.5 px-4 whitespace-nowrap text-slate-600 font-medium">${escapeHtml(t.tanggal || '-')}</td>
-            <td class="py-3.5 px-4">
-              <div class="font-bold text-slate-900">${escapeHtml(t.kdtk)} - ${escapeHtml(t.nama_toko)}</div>
-              <div class="text-xs text-slate-500">AS: ${escapeHtml(t.as || '-')} • AM: ${escapeHtml(t.am || '-')}</div>
-            </td>
-            <td class="py-3.5 px-4 whitespace-nowrap">
-              <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 text-xs font-semibold">${escapeHtml(t.kategori)}</span>
-              <div class="text-[11px] font-semibold text-indigo-600 mt-1">Dept: ${escapeHtml(t.tujuan || '-')}</div>
-            </td>
-            <td class="py-3.5 px-4 max-w-xs">
-              <p class="text-slate-700 line-clamp-2">${escapeHtml(t.detail_temuan)}</p>
-              ${isDone ? `<p class="text-[11px] text-emerald-700 mt-1">FU (${escapeHtml(fup.tanggal_followup)}): ${escapeHtml(fup.keterangan_followup)}</p>` : ''}
-            </td>
-            <td class="py-3.5 px-4 whitespace-nowrap">${photoCell}</td>
-            <td class="py-3.5 px-4 whitespace-nowrap">${statusBadge}</td>
-            <td class="py-3.5 px-4 whitespace-nowrap text-right">
-              <button
-                type="button"
-                onclick="openWhatsappForTemuan('${escapeAttr(t.id)}')"
-                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold transition"
-                title="Kirim ke WhatsApp"
-              >
-                WA
-              </button>
-            </td>
-          </tr>
-        `;
-      }).join('');
-
-      renderDashboardPagination(ordered.length, state.dashboardPage, totalPages);
+      if (tabName === 'dashboard') renderDashboard();
+      if (tabName === 'followup') renderFollowUpList();
+      if (tabName === 'admin') renderAdminView();
     }
 
-    /**
-     * Merender kontrol paginasi (5 item per halaman) di bawah tabel utama Dashboard.
-     */
-    function renderDashboardPagination(totalItems, currentPage, totalPages) {
-      const table = document.getElementById('dashboardTableBody')?.closest('table');
-      const wrapper = table?.parentElement;
-      if (!wrapper) return;
+    // Pencarian KDTK atau Nama Toko (ketik langsung, bukan select scroll)
+    function handleStoreSearchInput() {
+      const input = document.getElementById('kdtkSearchInput');
+      const dropdown = document.getElementById('storeSuggestionsDropdown');
+      if (!input || !dropdown) return;
 
-      let pagerEl = document.getElementById('dashboardPaginationBar');
-      if (!pagerEl) {
-        pagerEl = document.createElement('div');
-        pagerEl.id = 'dashboardPaginationBar';
-        pagerEl.className = 'px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs sm:text-sm';
-        wrapper.insertAdjacentElement('afterend', pagerEl);
-      }
-
-      const pageSize = state.dashboardPageSize || 5;
-      const startItem = totalItems === 0 ? 0 : (currentPage - 1) * pageSize + 1;
-      const endItem = Math.min(totalItems, currentPage * pageSize);
-
-      pagerEl.innerHTML = `
-        <div class="text-slate-600">
-          Menampilkan <span class="font-bold text-slate-900">${startItem}–${endItem}</span> dari <span class="font-bold text-slate-900">${totalItems}</span> data (5 item / halaman)
-        </div>
-        <div class="flex items-center gap-2">
-          <button
-            type="button"
-            onclick="changeDashboardPage(-1)"
-            ${currentPage <= 1 || totalItems === 0 ? 'disabled' : ''}
-            class="px-3.5 py-1.5 rounded-xl border border-slate-300 bg-white font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:pointer-events-none transition"
-          >
-            Sebelumnya
-          </button>
-          <span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 font-bold text-xs">
-            Hal ${totalItems === 0 ? 0 : currentPage} / ${totalItems === 0 ? 0 : totalPages}
-          </span>
-          <button
-            type="button"
-            onclick="changeDashboardPage(1)"
-            ${currentPage >= totalPages || totalItems === 0 ? 'disabled' : ''}
-            class="px-3.5 py-1.5 rounded-xl border border-slate-300 bg-white font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:pointer-events-none transition"
-          >
-            Berikutnya
-          </button>
-        </div>
-      `;
-    }
-
-    /* =====================================================================
-       INPUT TEMUAN: SEARCHABLE KDTK / STORE
-    ===================================================================== */
-    function handleStoreSearch(query) {
-      const resultsBox = document.getElementById('storeSearchResults');
-      const clearBtn = document.getElementById('clearStoreBtn');
-      const trimmed = String(query || '').trim().toLowerCase();
-
-      if (state.selectedStore) {
-        const expectedLabel = `${state.selectedStore.kdtk} - ${state.selectedStore.nama_toko}`.toLowerCase();
-        if (trimmed !== expectedLabel && trimmed !== state.selectedStore.kdtk.toLowerCase()) {
-          state.selectedStore = null;
-          document.getElementById('namaTokoInput').value = '';
-          document.getElementById('asInput').value = '';
-          document.getElementById('amInput').value = '';
-        }
-      }
-
-      if (clearBtn) {
-        clearBtn.classList.toggle('hidden', !query);
-      }
-
-      if (!trimmed) {
-        resultsBox.classList.add('hidden');
-        resultsBox.innerHTML = '';
-        return;
-      }
-
-      const matches = state.mastertoko.filter(store =>
-        String(store.kdtk || '').toLowerCase().includes(trimmed) ||
-        String(store.nama_toko || '').toLowerCase().includes(trimmed)
-      );
+      const q = input.value.trim().toLowerCase();
+      const matches = appState.mastertoko.filter(store => {
+        const kdtk = String(store.kdtk || '').toLowerCase();
+        const nama = String(store.nama_toko || '').toLowerCase();
+        return !q || kdtk.includes(q) || nama.includes(q);
+      });
 
       if (matches.length === 0) {
-        resultsBox.innerHTML = `
-          <div class="p-3.5 text-xs text-slate-500">
-            Toko dengan KDTK/nama "<strong>${escapeHtml(query)}</strong>" tidak ditemukan di <code class="text-indigo-600">mastertoko</code>.
-          </div>
-        `;
-        resultsBox.classList.remove('hidden');
+        dropdown.classList.add('hidden');
         return;
       }
 
-      resultsBox.innerHTML = matches.map(store => `
-        <button
-          type="button"
-          onclick="selectStore('${escapeAttr(store.kdtk)}')"
-          class="w-full text-left px-4 py-2.5 hover:bg-indigo-50 transition flex items-center justify-between gap-2"
-        >
-          <div>
-            <span class="font-bold text-indigo-700 text-sm">${escapeHtml(store.kdtk)}</span>
-            <span class="text-slate-800 font-medium text-sm ml-2">${escapeHtml(store.nama_toko)}</span>
-            <div class="text-[11px] text-slate-500">AS: ${escapeHtml(store.as || '-')} • AM: ${escapeHtml(store.am || '-')}</div>
-          </div>
-          <span class="text-[11px] font-semibold text-indigo-600 shrink-0">Pilih</span>
-        </button>
-      `).join('');
+      dropdown.innerHTML = matches
+        .slice(0, 12)
+        .map(store => {
+          const safeKdtk = escapeHtml(store.kdtk || '');
+          const safeNama = escapeHtml(store.nama_toko || '');
+          const safeAs = escapeHtml(store.as || '-');
+          const safeAm = escapeHtml(store.am || '-');
+          return `
+            <button
+              type="button"
+              onclick="selectStoreSuggestion('${escapeAttr(store.kdtk || '')}')"
+              class="w-full text-left px-4 py-2.5 hover:bg-indigo-50 border-b border-slate-100 last:border-b-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 cursor-pointer"
+            >
+              <div>
+                <span class="font-bold text-indigo-700 text-xs sm:text-sm">${safeKdtk}</span>
+                <span class="mx-1.5 text-slate-300">—</span>
+                <span class="font-semibold text-slate-800 text-xs sm:text-sm">${safeNama}</span>
+              </div>
+              <span class="text-[11px] text-slate-500">AS: ${safeAs} | AM: ${safeAm}</span>
+            </button>
+          `;
+        })
+        .join('');
+      dropdown.classList.remove('hidden');
 
-      resultsBox.classList.remove('hidden');
+      // Jika ketikan persis sama dengan KDTK tertentu, isi otomatis
+      const exact = appState.mastertoko.find(s => String(s.kdtk || '').toLowerCase() === q);
+      if (exact) {
+        fillStoreFields(exact);
+      }
     }
 
-    function selectStore(kdtk) {
-      const found = state.mastertoko.find(s => String(s.kdtk) === String(kdtk));
-      if (!found) return;
-
-      state.selectedStore = found;
-      document.getElementById('kdtkSearchInput').value = `${found.kdtk} - ${found.nama_toko}`;
-      document.getElementById('namaTokoInput').value = found.nama_toko;
-      document.getElementById('asInput').value = found.as || '-';
-      document.getElementById('amInput').value = found.am || '-';
-      document.getElementById('clearStoreBtn').classList.remove('hidden');
-      document.getElementById('storeSearchResults').classList.add('hidden');
+    function selectStoreSuggestion(kdtk) {
+      const store = appState.mastertoko.find(s => String(s.kdtk || '') === String(kdtk));
+      const input = document.getElementById('kdtkSearchInput');
+      const dropdown = document.getElementById('storeSuggestionsDropdown');
+      if (store) {
+        if (input) input.value = store.kdtk || '';
+        fillStoreFields(store);
+      }
+      if (dropdown) dropdown.classList.add('hidden');
     }
 
-    function clearSelectedStore() {
-      state.selectedStore = null;
-      document.getElementById('kdtkSearchInput').value = '';
-      document.getElementById('namaTokoInput').value = '';
-      document.getElementById('asInput').value = '';
-      document.getElementById('amInput').value = '';
-      document.getElementById('clearStoreBtn').classList.add('hidden');
-      document.getElementById('storeSearchResults').classList.add('hidden');
-      document.getElementById('kdtkSearchInput').focus();
+    function fillStoreFields(store) {
+      const namaEl = document.getElementById('namaTokoInput');
+      const asEl = document.getElementById('asInput');
+      const amEl = document.getElementById('amInput');
+      if (namaEl) namaEl.value = store.nama_toko || '';
+      if (asEl) asEl.value = store.as || '';
+      if (amEl) amEl.value = store.am || '';
     }
 
-    /* =====================================================================
-       PHOTO UPLOAD & COMPRESSION
-    ===================================================================== */
-    function compressImageFile(file, callback) {
+    document.addEventListener('click', e => {
+      const dropdown = document.getElementById('storeSuggestionsDropdown');
+      const input = document.getElementById('kdtkSearchInput');
+      if (dropdown && input && !dropdown.contains(e.target) && e.target !== input) {
+        dropdown.classList.add('hidden');
+      }
+    });
+
+    // Kompresi & konversi file foto ke Base64 Data URL
+    function handlePhotoFileChange(event, mode, temuanId = '') {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
       const reader = new FileReader();
-      reader.onload = (e) => {
+      reader.onload = function (e) {
         const img = new Image();
-        img.onload = () => {
-          const maxWidth = 900;
+        img.onload = function () {
+          const canvas = document.createElement('canvas');
+          const maxSide = 1024;
           let width = img.width;
           let height = img.height;
 
-          if (width > maxWidth) {
-            height = Math.round((height * maxWidth) / width);
-            width = maxWidth;
+          if (width > height && width > maxSide) {
+            height = Math.round((height * maxSide) / width);
+            width = maxSide;
+          } else if (height > maxSide) {
+            width = Math.round((width * maxSide) / height);
+            height = maxSide;
           }
 
-          const canvas = document.createElement('canvas');
           canvas.width = width;
           canvas.height = height;
           const ctx = canvas.getContext('2d');
           ctx.drawImage(img, 0, 0, width, height);
+          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.78);
 
-          callback(canvas.toDataURL('image/jpeg', 0.75));
+          if (mode === 'temuan') {
+            temuanPhotoBase64 = compressedDataUrl;
+            const wrap = document.getElementById('temuanPhotoPreviewWrap');
+            const preview = document.getElementById('temuanPhotoPreview');
+            if (preview) preview.src = compressedDataUrl;
+            if (wrap) wrap.classList.remove('hidden');
+          } else if (mode === 'followup' && temuanId) {
+            followUpPhotoMap[temuanId] = compressedDataUrl;
+            const preview = document.getElementById(`fupPreview-${temuanId}`);
+            if (preview) {
+              preview.src = compressedDataUrl;
+              preview.classList.remove('hidden');
+            }
+          }
         };
         img.src = e.target.result;
       };
       reader.readAsDataURL(file);
     }
 
-    function handlePhotoChange(event) {
-      const file = event.target.files && event.target.files[0];
-      if (!file) return;
-
-      if (!file.type.startsWith('image/')) {
-        showToast('Harap pilih file gambar yang valid.', 'error');
-        event.target.value = '';
-        return;
-      }
-
-      compressImageFile(file, (compressedDataUrl) => {
-        state.photoDataUrl = compressedDataUrl;
-        document.getElementById('photoPreviewImg').src = compressedDataUrl;
-        document.getElementById('photoPreviewContainer').classList.remove('hidden');
-      });
-    }
-
-    function handleFollowUpPhotoChange(event, temuanId) {
-      const file = event.target.files && event.target.files[0];
-      const hiddenInput = document.getElementById(`fupPhotoData_${temuanId}`);
-      const previewImg = document.getElementById(`fupPhotoPreview_${temuanId}`);
-
-      if (!file) return;
-      if (!file.type.startsWith('image/')) {
-        showToast('Harap pilih file gambar yang valid untuk foto follow up.', 'error');
-        event.target.value = '';
-        return;
-      }
-
-      compressImageFile(file, (compressedDataUrl) => {
-        if (hiddenInput) hiddenInput.value = compressedDataUrl;
-        if (previewImg) {
-          previewImg.src = compressedDataUrl;
-          previewImg.classList.remove('hidden');
-        }
-      });
-    }
-
-    function clearPhoto() {
-      state.photoDataUrl = '';
-      document.getElementById('fotoInput').value = '';
-      document.getElementById('photoPreviewImg').src = '';
-      document.getElementById('photoPreviewContainer').classList.add('hidden');
-    }
-
-    /* =====================================================================
-       SUBMIT TEMUAN FORM
-    ===================================================================== */
-    async function handleTemuanSubmit(event) {
-      event.preventDefault();
-
-      const rawSearch = document.getElementById('kdtkSearchInput').value.trim();
-      const kategori = document.getElementById('kategoriInput').value;
-      const tujuan = document.getElementById('tujuanInput').value;
-      const detailTemuan = document.getElementById('detailTemuanInput').value.trim();
-
-      let store = state.selectedStore;
-      if (!store && rawSearch) {
-        const token = rawSearch.split(' - ')[0].trim().toLowerCase();
-        store = state.mastertoko.find(
-          s => s.kdtk.toLowerCase() === token || s.nama_toko.toLowerCase() === rawSearch.toLowerCase()
-        );
-      }
-
-      if (!store) {
-        showToast('Silakan ketik dan pilih KDTK / Nama Toko yang valid.', 'error');
-        document.getElementById('kdtkSearchInput').focus();
-        return;
-      }
-
-      if (!kategori) {
-        showToast('Silakan pilih kategori temuan.', 'error');
-        return;
-      }
-
-      if (!tujuan) {
-        showToast('Silakan pilih tujuan departemen.', 'error');
-        return;
-      }
-
-      if (!detailTemuan) {
-        showToast('Detail temuan wajib diisi.', 'error');
-        return;
-      }
-
-      if (!state.photoDataUrl) {
-        showToast('Foto temuan wajib dilampirkan!', 'error');
-        document.getElementById('fotoInput').focus();
-        return;
-      }
-
-      const submitBtn = document.getElementById('submitTemuanBtn');
-      submitBtn.disabled = true;
-      submitBtn.classList.add('opacity-70');
-
-      try {
-        const now = new Date();
-        const todayStr = now.toISOString().slice(0, 10);
-        const newTemuan = {
-          id: `TMN-${Date.now().toString().slice(-6)}`,
-          tanggal: todayStr,
-          kdtk: store.kdtk,
-          nama_toko: store.nama_toko,
-          as: store.as || '',
-          am: store.am || '',
-          kategori,
-          tujuan,
-          detail_temuan: detailTemuan,
-          foto_url: state.photoDataUrl
-        };
-
-        state.temuan.push(newTemuan);
-        persistLocalState();
-
-        if (state.scriptUrl) {
-          try {
-            const resp = await postToSpreadsheet({ action: 'addTemuan', data: newTemuan });
-            if (resp && resp.foto_url) {
-              newTemuan.foto_url = resp.foto_url;
-              persistLocalState();
-            }
-            showToast('Temuan & foto tersimpan ke Google Spreadsheet!', 'success');
-          } catch (err) {
-            console.error('Spreadsheet post error:', err);
-            showToast(`Tersimpan lokal, namun gagal kirim ke spreadsheet: ${err.message}`, 'error');
-          }
-        } else {
-          showToast('Data temuan berhasil disimpan!', 'success');
-        }
-
-        renderAll();
-        resetTemuanForm();
-        openWhatsappModalForRecord(newTemuan);
-      } finally {
-        submitBtn.disabled = false;
-        submitBtn.classList.remove('opacity-70');
-      }
-    }
-
     function resetTemuanForm() {
-      document.getElementById('temuanForm').reset();
-      state.selectedStore = null;
-      document.getElementById('namaTokoInput').value = '';
-      document.getElementById('asInput').value = '';
-      document.getElementById('amInput').value = '';
-      document.getElementById('clearStoreBtn').classList.add('hidden');
-      document.getElementById('storeSearchResults').classList.add('hidden');
-      clearPhoto();
+      const form = document.getElementById('temuanForm');
+      if (form) form.reset();
+      temuanPhotoBase64 = '';
+      const wrap = document.getElementById('temuanPhotoPreviewWrap');
+      const preview = document.getElementById('temuanPhotoPreview');
+      if (preview) preview.src = '';
+      if (wrap) wrap.classList.add('hidden');
     }
 
-    /* =====================================================================
-       WHATSAPP SHARE MODAL
-    ===================================================================== */
-    function openWhatsappForTemuan(temuanId) {
-      const record = state.temuan.find(t => String(t.id) === String(temuanId));
-      if (!record) return;
-      openWhatsappModalForRecord(record);
+    // Submit Form Input Temuan
+    async function handleSubmitTemuan(event) {
+      event.preventDefault();
+      if (!temuanPhotoBase64) {
+        showToast('Foto temuan wajib dilampirkan.', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('submitTemuanBtn');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Mengirim...';
+      }
+
+      const kdtk = (document.getElementById('kdtkSearchInput').value || '').trim();
+      const namaToko = (document.getElementById('namaTokoInput').value || '').trim();
+      const asVal = (document.getElementById('asInput').value || '').trim();
+      const amVal = (document.getElementById('amInput').value || '').trim();
+      const kategori = (document.getElementById('kategoriInput').value || '').trim();
+      const tujuan = (document.getElementById('tujuanInput').value || '').trim();
+      const detailTemuan = (document.getElementById('detailTemuanInput').value || '').trim();
+      const tanggal = new Date().toISOString().slice(0, 10);
+      const id = `TMN-${Date.now().toString().slice(-6)}`;
+
+      const newRecord = {
+        id,
+        tanggal,
+        kdtk,
+        nama_toko: namaToko,
+        as: asVal,
+        am: amVal,
+        kategori,
+        tujuan,
+        detail_temuan: detailTemuan,
+        foto_url: temuanPhotoBase64
+      };
+
+      appState.temuan.unshift(newRecord);
+      saveLocalCache();
+      renderAll();
+
+      let finalPhotoUrl = temuanPhotoBase64;
+      try {
+        const res = await callBackend({ action: 'addTemuan', data: newRecord });
+        if (res && res.ok && res.foto_url) {
+          finalPhotoUrl = res.foto_url;
+          newRecord.foto_url = finalPhotoUrl;
+          saveLocalCache();
+        }
+        showToast('Data temuan berhasil dikirim!', 'success');
+      } catch (err) {
+        showToast('Tersimpan lokal, sinkronisasi GAS akan dicoba ulang.', 'warning');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = 'Kirim Temuan';
+        }
+      }
+
+      resetTemuanForm();
+      openWaModalForTemuan(newRecord, finalPhotoUrl);
     }
 
-    function openWhatsappModalForRecord(record) {
-      const fup = getFollowUpForTemuan(record.id);
-      const statusText = fup
-        ? `Sudah Follow Up (${fup.tanggal_followup}) - ${fup.keterangan_followup}`
-        : 'Belum Di Follow Up';
-      const fotoLinkText = record.foto_url
-        ? (record.foto_url.startsWith('http') ? record.foto_url : 'Foto tersimpan di aplikasi/spreadsheet')
-        : 'Tidak ada foto';
+    // Dialog Kirim ke WhatsApp setelah input temuan
+    function openWaModalForTemuan(record, photoUrl) {
+      const linkText =
+        photoUrl && photoUrl.startsWith('http')
+          ? photoUrl
+          : 'Foto terlampir pada sistem TEMUAN DAN FOLLOW UP';
 
       const message = [
-        '*TEMUAN DAN FOLLOW UP*',
-        '------------------------',
-        `ID Temuan : ${record.id}`,
-        `Tanggal   : ${record.tanggal}`,
-        `KDTK      : ${record.kdtk}`,
-        `Nama Toko : ${record.nama_toko}`,
-        `AS        : ${record.as || '-'}`,
-        `AM        : ${record.am || '-'}`,
-        `Kategori  : ${record.kategori}`,
-        `Tujuan    : ${record.tujuan || '-'}`,
-        `Detail    : ${record.detail_temuan}`,
-        `Link Foto : ${fotoLinkText}`,
-        `Status FU : ${statusText}`
+        '*LAPORAN TEMUAN TOKO*',
+        `ID: ${record.id}`,
+        `Tanggal: ${record.tanggal}`,
+        `KDTK: ${record.kdtk}`,
+        `Nama Toko: ${record.nama_toko}`,
+        `AS: ${record.as || '-'}`,
+        `AM: ${record.am || '-'}`,
+        `Kategori: ${record.kategori}`,
+        `Tujuan Dept: ${record.tujuan}`,
+        `Detail Temuan: ${record.detail_temuan}`,
+        `Link Foto: ${linkText}`
       ].join('\n');
 
-      document.getElementById('waMessagePreview').value = message;
-      document.getElementById('waTargetNumber').value = '';
-      document.getElementById('waPhotoNote').classList.toggle('hidden', !record.foto_url);
-      updateWhatsappLink();
+      lastWaText = message;
+      const textarea = document.getElementById('waMessagePreview');
+      if (textarea) textarea.value = message;
 
-      document.getElementById('whatsappModal').classList.remove('hidden');
+      const modal = document.getElementById('waModal');
+      if (modal) modal.classList.remove('hidden');
     }
 
-    function updateWhatsappLink() {
-      const rawPhone = (document.getElementById('waTargetNumber')?.value || '').replace(/\D/g, '');
-      const text = document.getElementById('waMessagePreview')?.value || '';
-      const encodedText = encodeURIComponent(text);
-
-      const anchor = document.getElementById('waSendAnchor');
-      if (!anchor) return;
-
-      anchor.href = rawPhone
-        ? `https://wa.me/${rawPhone}?text=${encodedText}`
-        : `https://wa.me/?text=${encodedText}`;
+    function closeWaModal() {
+      const modal = document.getElementById('waModal');
+      if (modal) modal.classList.add('hidden');
     }
 
-    function closeWhatsappModal() {
-      document.getElementById('whatsappModal').classList.add('hidden');
-    }
-
-    function copyWhatsappMessage() {
+    function copyWaMessage() {
       const textarea = document.getElementById('waMessagePreview');
       if (!textarea) return;
       textarea.select();
@@ -1784,234 +1140,565 @@ follow_up  : id, temuan_id, kdtk, nama_toko, as, am, tanggal_followup, keteranga
       showToast('Pesan WhatsApp berhasil disalin.', 'success');
     }
 
-    /* =====================================================================
-       FOLLOW UP TEMUAN SECTION
-    ===================================================================== */
+    function openWhatsAppShare() {
+      const textarea = document.getElementById('waMessagePreview');
+      const textToSend = textarea ? textarea.value : lastWaText;
+      const url = `https://wa.me/?text=${encodeURIComponent(textToSend)}`;
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+
+    // Pemetaan Follow Up berdasarkan temuan_id
+    function getFollowUpByTemuanId(temuanId) {
+      return appState.follow_up.find(f => String(f.temuan_id || '') === String(temuanId || ''));
+    }
+
+    function isTemuanFollowedUp(temuanId) {
+      const f = getFollowUpByTemuanId(temuanId);
+      if (!f) return false;
+      const ket = String(f.keterangan_followup || '').trim();
+      const tgl = String(f.tanggal_followup || '').trim();
+      const foto = String(f.foto_followup_url || '').trim();
+      return Boolean(ket && tgl && foto);
+    }
+
+    // Render Halaman Follow Up Temuan
     function renderFollowUpList() {
-      const container = document.getElementById('followupListContainer');
+      const container = document.getElementById('followUpCardsContainer');
       if (!container) return;
 
-      const filterStatus = document.getElementById('followupFilterStatus')?.value || 'belum';
-      const query = (document.getElementById('followupSearch')?.value || '').trim().toLowerCase();
-      const todayIso = new Date().toISOString().slice(0, 10);
-
-      const list = state.temuan.filter(t => {
-        const existingFup = getFollowUpForTemuan(t.id);
-        const isDone = Boolean(existingFup);
-
-        if (filterStatus === 'belum' && isDone) return false;
-        if (filterStatus === 'sudah' && !isDone) return false;
-
+      const query = ((document.getElementById('followupSearchInput') || {}).value || '').trim().toLowerCase();
+      const filtered = appState.temuan.filter(t => {
         if (!query) return true;
         return (
           String(t.kdtk || '').toLowerCase().includes(query) ||
           String(t.nama_toko || '').toLowerCase().includes(query) ||
-          String(t.detail_temuan || '').toLowerCase().includes(query)
+          String(t.kategori || '').toLowerCase().includes(query) ||
+          String(t.tujuan || '').toLowerCase().includes(query)
         );
       });
 
-      if (list.length === 0) {
+      if (filtered.length === 0) {
         container.innerHTML = `
-          <div class="md:col-span-2 bg-white rounded-2xl border border-slate-200 p-10 text-center">
-            <p class="text-sm font-semibold text-slate-700">Tidak ada toko pada filter follow up ini.</p>
-            <p class="text-xs text-slate-500 mt-1">Coba ubah filter status atau kata kunci pencarian.</p>
+          <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">
+            Belum ada data temuan untuk di-follow up.
           </div>
         `;
         return;
       }
 
-      container.innerHTML = [...list].reverse().map(t => {
-        const fup = getFollowUpForTemuan(t.id);
-        const isDone = Boolean(fup);
-        const defaultDate = fup?.tanggal_followup || todayIso;
-        const defaultKet = fup?.keterangan_followup || '';
-        const existingFupPhoto = fup?.foto_followup_url || '';
+      const todayStr = new Date().toISOString().slice(0, 10);
 
-        return `
-          <div class="bg-white rounded-2xl border ${isDone ? 'border-emerald-200' : 'border-slate-200'} shadow-sm p-5 flex flex-col justify-between gap-4">
-            <div class="space-y-3">
-              <div class="flex items-start justify-between gap-2">
+      container.innerHTML = filtered
+        .map(t => {
+          const existingFup = getFollowUpByTemuanId(t.id) || {};
+          const done = isTemuanFollowedUp(t.id);
+          const tglVal = existingFup.tanggal_followup || todayStr;
+          const ketVal = existingFup.keterangan_followup || '';
+          const fotoUrl = existingFup.foto_followup_url || '';
+
+          return `
+            <div class="bg-white rounded-2xl border ${done ? 'border-emerald-200' : 'border-amber-200'} p-5 shadow-sm space-y-4">
+              <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-3 border-b border-slate-100 pb-3">
                 <div>
-                  <div class="flex items-center gap-2 flex-wrap">
-                    <span class="px-2.5 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 font-bold text-xs">${escapeHtml(t.kdtk)}</span>
-                    <h3 class="font-bold text-slate-900 text-base">${escapeHtml(t.nama_toko)}</h3>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="px-2.5 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold">${escapeHtml(t.kdtk)}</span>
+                    <span class="font-bold text-slate-900 text-base">${escapeHtml(t.nama_toko)}</span>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${done ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                      ${done ? 'Sudah Follow Up' : 'Perlu Follow Up'}
+                    </span>
                   </div>
-                  <p class="text-xs text-slate-500 mt-1">
-                    Tgl Temuan: <span class="font-medium text-slate-700">${escapeHtml(t.tanggal)}</span> •
-                    Kategori: <span class="font-medium text-slate-700">${escapeHtml(t.kategori)}</span> •
-                    Tujuan: <span class="font-semibold text-indigo-700">${escapeHtml(t.tujuan || '-')}</span>
-                  </p>
-                  <p class="text-xs text-slate-500 mt-0.5">
-                    AS: <span class="font-medium text-slate-700">${escapeHtml(t.as || '-')}</span> •
-                    AM: <span class="font-medium text-slate-700">${escapeHtml(t.am || '-')}</span>
-                  </p>
+                  <div class="mt-1 text-xs text-slate-500">
+                    Tanggal Temuan: <strong class="text-slate-700">${escapeHtml(t.tanggal)}</strong> |
+                    AS: <strong class="text-slate-700">${escapeHtml(t.as || '-')}</strong> |
+                    AM: <strong class="text-slate-700">${escapeHtml(t.am || '-')}</strong> |
+                    Kategori: <strong class="text-slate-700">${escapeHtml(t.kategori)}</strong> |
+                    Tujuan: <strong class="text-indigo-700">${escapeHtml(t.tujuan)}</strong>
+                  </div>
+                  <p class="mt-2 text-sm text-slate-700">${escapeHtml(t.detail_temuan)}</p>
                 </div>
 
-                ${
-                  isDone
-                    ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">Sudah Follow Up</span>`
-                    : `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200 shrink-0">Belum Follow Up</span>`
-                }
+                <div class="flex items-center gap-2 shrink-0">
+                  ${
+                    t.foto_url
+                      ? `<button type="button" onclick="openPhotoModal('Foto Temuan - ${escapeAttr(t.kdtk)}', '${escapeAttr(t.foto_url)}')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 cursor-pointer">Lihat Foto Temuan</button>`
+                      : ''
+                  }
+                </div>
               </div>
 
-              <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 text-xs sm:text-sm text-slate-700">
-                ${escapeHtml(t.detail_temuan)}
-              </div>
-
-              <div class="flex items-center gap-4 flex-wrap">
-                ${
-                  t.foto_url
-                    ? `<button type="button" onclick="openPhotoModal('${encodeURIComponent(t.foto_url)}', '${escapeAttr('Foto Temuan - ' + t.kdtk + ' ' + t.nama_toko)}')" class="text-xs font-semibold text-indigo-600 hover:underline inline-flex items-center gap-1">
-                         Lihat Foto Temuan
-                       </button>`
-                    : ''
-                }
-                ${
-                  existingFupPhoto
-                    ? `<button type="button" onclick="openPhotoModal('${encodeURIComponent(existingFupPhoto)}', '${escapeAttr('Foto Hasil Follow Up - ' + t.kdtk + ' ' + t.nama_toko)}')" class="text-xs font-semibold text-emerald-600 hover:underline inline-flex items-center gap-1">
-                         Lihat Foto Hasil Follow Up
-                       </button>`
-                    : ''
-                }
-              </div>
-            </div>
-
-            <form onsubmit="handleFollowUpSubmit(event, '${escapeAttr(t.id)}')" class="pt-3 border-t border-slate-100 space-y-3">
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">
-                    Tanggal Follow Up <span class="text-rose-500">*</span>
-                  </label>
+                  <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Tanggal Follow Up <span class="text-rose-600">*</span></label>
                   <input
                     type="date"
-                    name="tanggal_followup"
-                    value="${escapeAttr(defaultDate)}"
-                    required
-                    class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    id="fupDate-${escapeAttr(t.id)}"
+                    value="${escapeAttr(tglVal)}"
+                    class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   />
                 </div>
-                <div class="flex items-end">
-                  <button
-                    type="submit"
-                    class="w-full py-2 px-4 rounded-xl ${
-                      isDone ? 'bg-slate-800 hover:bg-slate-900' : 'bg-emerald-600 hover:bg-emerald-700'
-                    } text-white text-xs sm:text-sm font-semibold transition shadow-sm"
-                  >
-                    ${isDone ? 'Update Follow Up' : 'Simpan Follow Up'}
-                  </button>
+
+                <div class="md:col-span-2">
+                  <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Keterangan Follow Up <span class="text-rose-600">*</span></label>
+                  <input
+                    type="text"
+                    id="fupKet-${escapeAttr(t.id)}"
+                    value="${escapeAttr(ketVal)}"
+                    placeholder="Isi tindakan / hasil penyelesaian temuan..."
+                    class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
                 </div>
               </div>
 
-              <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">
-                  Keterangan Follow Up <span class="text-rose-500">*</span>
-                </label>
-                <textarea
-                  name="keterangan_followup"
-                  rows="2"
-                  required
-                  placeholder="Tuliskan tindakan / keterangan hasil follow up toko..."
-                  class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                >${escapeHtml(defaultKet)}</textarea>
-              </div>
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pt-1">
+                <div class="space-y-1.5">
+                  <label class="block text-xs font-bold uppercase text-slate-700">Foto Hasil Follow Up (Wajib) <span class="text-rose-600">*</span></label>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    onchange="handlePhotoFileChange(event, 'followup', '${escapeAttr(t.id)}')"
+                    class="block text-xs text-slate-600 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 cursor-pointer"
+                  />
+                  <img
+                    id="fupPreview-${escapeAttr(t.id)}"
+                    src="${fotoUrl && (fotoUrl.startsWith('data:') || fotoUrl.startsWith('http')) ? escapeAttr(fotoUrl) : ''}"
+                    alt="Preview Follow Up"
+                    class="${fotoUrl && (fotoUrl.startsWith('data:') || fotoUrl.startsWith('http')) ? '' : 'hidden'} h-28 w-auto rounded-xl border border-slate-200 object-cover mt-2"
+                  />
+                </div>
 
-              <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">
-                  Foto Hasil Follow Up <span class="text-rose-500">* (Wajib)</span>
-                </label>
-                <input
-                  type="file"
-                  accept="image/*"
-                  capture="environment"
-                  ${existingFupPhoto ? '' : 'required'}
-                  onchange="handleFollowUpPhotoChange(event, '${escapeAttr(t.id)}')"
-                  class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 cursor-pointer"
-                />
-                <input type="hidden" id="fupPhotoData_${escapeAttr(t.id)}" value="${escapeAttr(existingFupPhoto)}" />
-                <img
-                  id="fupPhotoPreview_${escapeAttr(t.id)}"
-                  src="${escapeAttr(existingFupPhoto)}"
-                  alt="Preview Foto Follow Up"
-                  class="${existingFupPhoto ? '' : 'hidden'} mt-2 h-28 w-auto rounded-xl border border-slate-200 object-cover"
-                />
+                <button
+                  type="button"
+                  onclick="handleSaveFollowUp('${escapeAttr(t.id)}')"
+                  class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition cursor-pointer self-start sm:self-end"
+                >
+                  Simpan Follow Up
+                </button>
               </div>
-            </form>
-          </div>
-        `;
-      }).join('');
+            </div>
+          `;
+        })
+        .join('');
     }
 
-    async function handleFollowUpSubmit(event, temuanId) {
-      event.preventDefault();
-
-      const temuan = state.temuan.find(t => String(t.id) === String(temuanId));
+    async function handleSaveFollowUp(temuanId) {
+      const temuan = appState.temuan.find(t => String(t.id) === String(temuanId));
       if (!temuan) return;
 
-      const form = event.target;
-      const tanggalFollowUp = form.elements['tanggal_followup'].value;
-      const keteranganFollowUp = form.elements['keterangan_followup'].value.trim();
-      const fotoFollowUpUrl = document.getElementById(`fupPhotoData_${temuanId}`)?.value || '';
+      const existingFup = getFollowUpByTemuanId(temuanId) || {};
+      const tglInput = document.getElementById(`fupDate-${temuanId}`);
+      const ketInput = document.getElementById(`fupKet-${temuanId}`);
 
-      if (!tanggalFollowUp || !keteranganFollowUp) {
-        showToast('Tanggal dan keterangan follow up wajib diisi.', 'error');
+      const tanggalFollowUp = (tglInput ? tglInput.value : '').trim();
+      const keteranganFollowUp = (ketInput ? ketInput.value : '').trim();
+      const uploadedPhoto = followUpPhotoMap[temuanId] || '';
+      const photoToSave = uploadedPhoto || existingFup.foto_followup_url || '';
+
+      if (!tanggalFollowUp) {
+        showToast('Tanggal follow up wajib diisi.', 'error');
+        return;
+      }
+      if (!keteranganFollowUp) {
+        showToast('Keterangan follow up wajib diisi.', 'error');
+        return;
+      }
+      if (!photoToSave) {
+        showToast('Foto hasil follow up wajib dilampirkan.', 'error');
         return;
       }
 
-      if (!fotoFollowUpUrl) {
-        showToast('Foto hasil follow up wajib dilampirkan!', 'error');
-        return;
-      }
-
-      const existingIdx = state.follow_up.findIndex(f => String(f.temuan_id) === String(temuanId));
-      const record = {
-        id: existingIdx >= 0 ? state.follow_up[existingIdx].id : `FUP-${Date.now().toString().slice(-6)}`,
+      const fupRecord = {
+        id: existingFup.id || `FUP-${Date.now().toString().slice(-6)}`,
         temuan_id: temuan.id,
         kdtk: temuan.kdtk,
         nama_toko: temuan.nama_toko,
-        as: temuan.as || '',
-        am: temuan.am || '',
+        as: temuan.as,
+        am: temuan.am,
         tanggal_followup: tanggalFollowUp,
         keterangan_followup: keteranganFollowUp,
-        foto_followup_url: fotoFollowUpUrl,
+        foto_followup_url: photoToSave,
         status: 'Sudah Follow Up'
       };
 
-      if (existingIdx >= 0) {
-        state.follow_up[existingIdx] = record;
-      } else {
-        state.follow_up.push(record);
-      }
+      const idx = appState.follow_up.findIndex(f => String(f.temuan_id) === String(temuan.id));
+      if (idx >= 0) appState.follow_up[idx] = fupRecord;
+      else appState.follow_up.unshift(fupRecord);
 
-      persistLocalState();
+      saveLocalCache();
       renderAll();
 
-      if (state.scriptUrl) {
-        try {
-          const resp = await postToSpreadsheet({ action: 'saveFollowUp', data: record });
-          if (resp && resp.foto_followup_url) {
-            record.foto_followup_url = resp.foto_followup_url;
-            persistLocalState();
-            renderAll();
-          }
-          showToast(`Follow up & foto toko ${temuan.kdtk} tersimpan ke Spreadsheet!`, 'success');
-        } catch (err) {
-          console.error('Follow up spreadsheet error:', err);
-          showToast(`Tersimpan lokal, namun gagal kirim ke spreadsheet: ${err.message}`, 'error');
+      try {
+        const res = await callBackend({ action: 'saveFollowUp', data: fupRecord });
+        if (res && res.ok && res.foto_followup_url) {
+          fupRecord.foto_followup_url = res.foto_followup_url;
+          saveLocalCache();
         }
-      } else {
-        showToast(`Follow up untuk ${temuan.kdtk} - ${temuan.nama_toko} berhasil disimpan!`, 'success');
+        showToast(`Follow up untuk ${temuan.kdtk} - ${temuan.nama_toko} tersimpan.`, 'success');
+      } catch (err) {
+        showToast('Follow up tersimpan lokal; sinkronisasi GAS akan berjalan otomatis.', 'warning');
       }
     }
 
-    /* =====================================================================
-       EXPORT TO EXCEL (.XLSX) & PDF (.PDF)
-    ===================================================================== */
+    // Render Dashboard (KPI, Kategori, Departemen, & Tabel Paginasi 5 Item Per Halaman)
+    function setTextSafe(id, value) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = String(value);
+    }
+
+    function getFilteredDashboardItems() {
+      const searchVal = ((document.getElementById('dashboardSearchInput') || {}).value || '').trim().toLowerCase();
+      const statusVal = ((document.getElementById('dashboardStatusFilter') || {}).value || 'ALL').toUpperCase();
+
+      return appState.temuan.filter(t => {
+        const done = isTemuanFollowedUp(t.id);
+        if (statusVal === 'SUDAH' && !done) return false;
+        if (statusVal === 'BELUM' && done) return false;
+
+        if (!searchVal) return true;
+        const fup = getFollowUpByTemuanId(t.id) || {};
+        return (
+          String(t.kdtk || '').toLowerCase().includes(searchVal) ||
+          String(t.nama_toko || '').toLowerCase().includes(searchVal) ||
+          String(t.kategori || '').toLowerCase().includes(searchVal) ||
+          String(t.tujuan || '').toLowerCase().includes(searchVal) ||
+          String(t.detail_temuan || '').toLowerCase().includes(searchVal) ||
+          String(fup.keterangan_followup || '').toLowerCase().includes(searchVal)
+        );
+      });
+    }
+
+    function handleDashboardFilterChange() {
+      currentDashboardPage = 1;
+      renderDashboardTable();
+    }
+
+    function changeDashboardPage(delta) {
+      const totalItems = getFilteredDashboardItems().length;
+      const totalPages = Math.max(1, Math.ceil(totalItems / ITEMS_PER_PAGE));
+      currentDashboardPage = Math.min(totalPages, Math.max(1, currentDashboardPage + delta));
+      renderDashboardTable();
+    }
+
+    function renderDashboard() {
+      const totalTemuan = appState.temuan.length;
+      const sudahFup = appState.temuan.filter(t => isTemuanFollowedUp(t.id)).length;
+      const belumFup = Math.max(0, totalTemuan - sudahFup);
+      const totalToko = appState.mastertoko.length;
+
+      setTextSafe('kpiTotalTemuan', totalTemuan);
+      setTextSafe('kpiSudahFollowUp', sudahFup);
+      setTextSafe('kpiBelumFollowUp', belumFup);
+      setTextSafe('kpiTotalToko', totalToko);
+      setTextSafe('pendingBadge', belumFup);
+
+      const categoryStyles = {
+        Printer: { badge: 'bg-blue-100 text-blue-700', bar: 'bg-blue-500', card: 'hover:border-blue-300' },
+        Monitor: { badge: 'bg-indigo-100 text-indigo-700', bar: 'bg-indigo-500', card: 'hover:border-indigo-300' },
+        Scaner: { badge: 'bg-cyan-100 text-cyan-700', bar: 'bg-cyan-500', card: 'hover:border-cyan-300' },
+        Fingerprint: { badge: 'bg-violet-100 text-violet-700', bar: 'bg-violet-500', card: 'hover:border-violet-300' },
+        CPU: { badge: 'bg-sky-100 text-sky-700', bar: 'bg-sky-500', card: 'hover:border-sky-300' },
+        UPS: { badge: 'bg-amber-100 text-amber-700', bar: 'bg-amber-500', card: 'hover:border-amber-300' },
+        ITV: { badge: 'bg-fuchsia-100 text-fuchsia-700', bar: 'bg-fuchsia-500', card: 'hover:border-fuchsia-300' },
+        Lain2: { badge: 'bg-slate-200 text-slate-700', bar: 'bg-slate-500', card: 'hover:border-slate-300' }
+      };
+
+      // Rekap per kategori dengan persentase & progress bar
+      const catContainer = document.getElementById('categoryBreakdownList');
+      if (catContainer) {
+        catContainer.innerHTML = CATEGORIES.map(cat => {
+          const count = appState.temuan.filter(t => String(t.kategori || '').toLowerCase() === cat.toLowerCase()).length;
+          const pct = totalTemuan > 0 ? Math.round((count / totalTemuan) * 100) : 0;
+          const style = categoryStyles[cat] || categoryStyles.Lain2;
+          return `
+            <div class="group rounded-xl border border-slate-200/90 ${style.card} bg-gradient-to-br from-white to-slate-50/80 p-3.5 transition-all hover:shadow-md">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="w-7 h-7 rounded-lg ${style.badge} text-[11px] font-extrabold flex items-center justify-center shrink-0">
+                    ${escapeHtml(cat.slice(0, 2).toUpperCase())}
+                  </span>
+                  <span class="text-xs sm:text-sm font-bold text-slate-800 truncate">${escapeHtml(cat)}</span>
+                </div>
+                <div class="text-right shrink-0">
+                  <span class="text-base font-extrabold text-slate-900">${count}</span>
+                  <span class="ml-1 text-[11px] font-semibold text-slate-400">(${pct}%)</span>
+                </div>
+              </div>
+              <div class="mt-2.5 h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+                <div class="h-full rounded-full ${style.bar} transition-all duration-500" style="width: ${pct}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const deptStyles = {
+        EDP: { pill: 'bg-indigo-600 text-white', bar: 'bg-indigo-600', accent: 'text-indigo-700' },
+        GA: { pill: 'bg-emerald-600 text-white', bar: 'bg-emerald-600', accent: 'text-emerald-700' },
+        DEV: { pill: 'bg-violet-600 text-white', bar: 'bg-violet-600', accent: 'text-violet-700' },
+        PROJECT: { pill: 'bg-amber-500 text-white', bar: 'bg-amber-500', accent: 'text-amber-600' },
+        FRC: { pill: 'bg-rose-600 text-white', bar: 'bg-rose-600', accent: 'text-rose-700' },
+        ACL: { pill: 'bg-teal-600 text-white', bar: 'bg-teal-600', accent: 'text-teal-700' },
+        AREA: { pill: 'bg-sky-600 text-white', bar: 'bg-sky-600', accent: 'text-sky-700' }
+      };
+
+      // Rekap per departemen tujuan dengan persentase & progress bar
+      const deptContainer = document.getElementById('departmentBreakdownList');
+      if (deptContainer) {
+        deptContainer.innerHTML = DEPARTMENTS.map(dept => {
+          const count = appState.temuan.filter(t => String(t.tujuan || '').toUpperCase() === dept.toUpperCase()).length;
+          const pct = totalTemuan > 0 ? Math.round((count / totalTemuan) * 100) : 0;
+          const style = deptStyles[dept] || deptStyles.EDP;
+          return `
+            <div class="group rounded-xl border border-slate-200/90 hover:border-slate-300 bg-gradient-to-br from-white to-slate-50/80 p-3.5 transition-all hover:shadow-md">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="px-2 py-1 rounded-lg ${style.pill} text-[11px] font-extrabold tracking-wide shrink-0 shadow-xs">
+                    ${escapeHtml(dept)}
+                  </span>
+                  <span class="text-xs font-semibold text-slate-500 truncate">${pct}% porsi</span>
+                </div>
+                <span class="text-base font-extrabold ${style.accent} shrink-0">${count}</span>
+              </div>
+              <div class="mt-2.5 h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+                <div class="h-full rounded-full ${style.bar} transition-all duration-500" style="width: ${pct}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      renderDashboardTable();
+    }
+
+    function renderDashboardTable() {
+      const tbody = document.getElementById('dashboardTableBody');
+      if (!tbody) return;
+
+      const filtered = getFilteredDashboardItems();
+      const totalItems = filtered.length;
+      const totalPages = Math.max(1, Math.ceil(totalItems / ITEMS_PER_PAGE));
+      if (currentDashboardPage > totalPages) currentDashboardPage = totalPages;
+
+      const startIdx = (currentDashboardPage - 1) * ITEMS_PER_PAGE;
+      const endIdx = Math.min(totalItems, startIdx + ITEMS_PER_PAGE);
+      const pageItems = filtered.slice(startIdx, endIdx);
+
+      if (pageItems.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="py-8 px-4 text-center text-sm text-slate-400">
+              Tidak ada data temuan yang sesuai dengan filter.
+            </td>
+          </tr>
+        `;
+      } else {
+        tbody.innerHTML = pageItems
+          .map(t => {
+            const fup = getFollowUpByTemuanId(t.id);
+            const done = isTemuanFollowedUp(t.id);
+
+            return `
+              <tr class="hover:bg-slate-50/80 align-top">
+                <td class="py-3.5 px-4 whitespace-nowrap">
+                  <div class="font-bold text-indigo-700">${escapeHtml(t.kdtk)}</div>
+                  <div class="text-xs text-slate-500">${escapeHtml(t.tanggal)}</div>
+                </td>
+                <td class="py-3.5 px-4">
+                  <div class="font-semibold text-slate-900">${escapeHtml(t.nama_toko)}</div>
+                  <div class="text-xs text-slate-500">AS: ${escapeHtml(t.as || '-')} | AM: ${escapeHtml(t.am || '-')}</div>
+                </td>
+                <td class="py-3.5 px-4 whitespace-nowrap">
+                  <span class="inline-block px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 text-xs font-semibold">${escapeHtml(t.kategori)}</span>
+                  <span class="inline-block px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-xs font-bold ml-1">${escapeHtml(t.tujuan)}</span>
+                </td>
+                <td class="py-3.5 px-4 max-w-xs">
+                  <p class="text-xs sm:text-sm text-slate-700 line-clamp-3">${escapeHtml(t.detail_temuan)}</p>
+                </td>
+                <td class="py-3.5 px-4 whitespace-nowrap space-y-1">
+                  ${
+                    t.foto_url && (t.foto_url.startsWith('http') || t.foto_url.startsWith('data:'))
+                      ? `<button type="button" onclick="openPhotoModal('Foto Temuan - ${escapeAttr(t.kdtk)}', '${escapeAttr(t.foto_url)}')" class="block text-xs font-semibold text-indigo-600 hover:underline cursor-pointer">Foto Temuan</button>`
+                      : `<span class="block text-xs text-slate-400">-</span>`
+                  }
+                  ${
+                    fup && fup.foto_followup_url && (fup.foto_followup_url.startsWith('http') || fup.foto_followup_url.startsWith('data:'))
+                      ? `<button type="button" onclick="openPhotoModal('Foto Follow Up - ${escapeAttr(t.kdtk)}', '${escapeAttr(fup.foto_followup_url)}')" class="block text-xs font-semibold text-emerald-600 hover:underline cursor-pointer">Foto Follow Up</button>`
+                      : ''
+                  }
+                </td>
+                <td class="py-3.5 px-4">
+                  <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold ${done ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                    ${done ? 'Sudah Follow Up' : 'Belum Follow Up'}
+                  </span>
+                  ${
+                    fup
+                      ? `<div class="mt-1 text-xs text-slate-600">
+                          <div><strong>Tgl:</strong> ${escapeHtml(fup.tanggal_followup || '-')}</div>
+                          <div>${escapeHtml(fup.keterangan_followup || '')}</div>
+                        </div>`
+                      : `<div class="mt-1 text-xs text-slate-400">Menunggu follow up</div>`
+                  }
+                </td>
+              </tr>
+            `;
+          })
+          .join('');
+      }
+
+      const infoEl = document.getElementById('paginationInfo');
+      if (infoEl) {
+        infoEl.textContent =
+          totalItems === 0
+            ? 'Menampilkan 0 - 0 dari 0 data'
+            : `Menampilkan ${startIdx + 1} - ${endIdx} dari ${totalItems} data`;
+      }
+
+      const pageInd = document.getElementById('pageIndicator');
+      if (pageInd) pageInd.textContent = `Hal ${currentDashboardPage} / ${totalPages}`;
+
+      const prevBtn = document.getElementById('prevPageBtn');
+      const nextBtn = document.getElementById('nextPageBtn');
+      if (prevBtn) prevBtn.disabled = currentDashboardPage <= 1;
+      if (nextBtn) nextBtn.disabled = currentDashboardPage >= totalPages;
+    }
+
+    // Modal Foto
+    function openPhotoModal(title, url) {
+      const modal = document.getElementById('photoModal');
+      const titleEl = document.getElementById('photoModalTitle');
+      const imgEl = document.getElementById('photoModalImg');
+      const linkEl = document.getElementById('photoModalLink');
+
+      if (titleEl) titleEl.textContent = title || 'Foto Lampiran';
+      if (imgEl) imgEl.src = url || '';
+      if (linkEl) {
+        linkEl.href = url && url.startsWith('http') ? url : '#';
+        linkEl.classList.toggle('hidden', !(url && url.startsWith('http')));
+      }
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function closePhotoModal() {
+      const modal = document.getElementById('photoModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    // Login & Panel Admin (menggunakan tabel `password` dan `mastertoko`)
+    function handleAdminLogin(event) {
+      event.preventDefault();
+      const u = (document.getElementById('adminUsername').value || '').trim();
+      const p = (document.getElementById('adminPassword').value || '').trim();
+
+      const validUser = appState.password.find(
+        row => String(row.username || '').trim() === u && String(row.password || '').trim() === p
+      );
+
+      if (!validUser) {
+        showToast('Username atau password salah (cek sheet password).', 'error');
+        return;
+      }
+
+      isAdminAuthenticated = true;
+      showToast(`Selamat datang, ${validUser.nama || validUser.username}!`, 'success');
+      renderAdminView();
+    }
+
+    function handleAdminLogout() {
+      isAdminAuthenticated = false;
+      renderAdminView();
+    }
+
+    function renderAdminView() {
+      const loginCard = document.getElementById('adminLoginCard');
+      const panel = document.getElementById('adminDashboardPanel');
+      if (!loginCard || !panel) return;
+
+      if (!isAdminAuthenticated) {
+        loginCard.classList.remove('hidden');
+        panel.classList.add('hidden');
+        return;
+      }
+
+      loginCard.classList.add('hidden');
+      panel.classList.remove('hidden');
+
+      const urlInput = document.getElementById('scriptUrlInput');
+      if (urlInput) urlInput.value = getScriptUrl();
+
+      const tbody = document.getElementById('adminMasterTokoBody');
+      if (tbody) {
+        tbody.innerHTML = appState.mastertoko
+          .map(
+            s => `
+              <tr>
+                <td class="py-2 px-3 font-bold text-indigo-700">${escapeHtml(s.kdtk)}</td>
+                <td class="py-2 px-3 font-medium text-slate-800">${escapeHtml(s.nama_toko)}</td>
+                <td class="py-2 px-3 text-slate-600">${escapeHtml(s.as || '-')}</td>
+                <td class="py-2 px-3 text-slate-600">${escapeHtml(s.am || '-')}</td>
+              </tr>
+            `
+          )
+          .join('');
+      }
+    }
+
+    function saveScriptUrlFromAdmin() {
+      const input = document.getElementById('scriptUrlInput');
+      if (!input) return;
+      setScriptUrl(input.value);
+      showToast('URL Web App GAS disimpan.', 'success');
+      syncAllData(true);
+    }
+
+    async function setupSpreadsheetSheets() {
+      try {
+        const res = await callBackend({ action: 'setupSheets' });
+        if (res && res.ok) {
+          showToast(res.message || 'Sheet berhasil disiapkan.', 'success');
+          syncAllData(false);
+        } else {
+          showToast('Permintaan inisialisasi sheet dikirim.', 'info');
+        }
+      } catch (err) {
+        showToast(`Gagal inisialisasi sheet: ${err.message}`, 'error');
+      }
+    }
+
+    function handleAddMasterToko(event) {
+      event.preventDefault();
+      const kdtk = (document.getElementById('newKdtk').value || '').trim();
+      const namaToko = (document.getElementById('newNamaToko').value || '').trim();
+      const asVal = (document.getElementById('newAs').value || '').trim();
+      const amVal = (document.getElementById('newAm').value || '').trim();
+
+      if (!kdtk || !namaToko) return;
+      const newStore = { kdtk, nama_toko: namaToko, as: asVal, am: amVal, alamat: '' };
+      appState.mastertoko.push(newStore);
+      saveLocalCache();
+      renderAdminView();
+      renderDashboard();
+
+      callBackend({ action: 'addMasterToko', data: newStore })
+        .then(res => {
+          if (res && res.ok) syncAllData(false);
+        })
+        .catch(() => {});
+
+      document.getElementById('newKdtk').value = '';
+      document.getElementById('newNamaToko').value = '';
+      document.getElementById('newAs').value = '';
+      document.getElementById('newAm').value = '';
+      showToast(`Toko ${kdtk} - ${namaToko} ditambahkan.`, 'success');
+    }
+
+    // Export Excel & PDF
     function buildExportRows() {
-      return state.temuan.map((t, idx) => {
-        const fup = getFollowUpForTemuan(t.id);
+      return appState.temuan.map((t, index) => {
+        const fup = getFollowUpByTemuanId(t.id) || {};
+        const done = isTemuanFollowedUp(t.id);
         return {
-          No: idx + 1,
-          ID_Temuan: t.id,
+          No: index + 1,
+          ID: t.id || '',
           Tanggal_Temuan: t.tanggal || '',
           KDTK: t.kdtk || '',
           Nama_Toko: t.nama_toko || '',
@@ -2020,11 +1707,16 @@ follow_up  : id, temuan_id, kdtk, nama_toko, as, am, tanggal_followup, keteranga
           Kategori: t.kategori || '',
           Tujuan_Dept: t.tujuan || '',
           Detail_Temuan: t.detail_temuan || '',
-          Link_Foto_Temuan: t.foto_url ? (t.foto_url.startsWith('http') ? t.foto_url : 'Tersimpan di Aplikasi') : 'Tidak Ada',
-          Status_Follow_Up: fup ? 'Sudah Follow Up' : 'Belum Follow Up',
-          Tanggal_Follow_Up: fup?.tanggal_followup || '-',
-          Keterangan_Follow_Up: fup?.keterangan_followup || '-',
-          Link_Foto_Follow_Up: fup?.foto_followup_url ? (fup.foto_followup_url.startsWith('http') ? fup.foto_followup_url : 'Tersimpan di Aplikasi') : 'Tidak Ada'
+          Link_Foto_Temuan: t.foto_url && t.foto_url.startsWith('http') ? t.foto_url : 'Lampiran Foto',
+          Status_Follow_Up: done ? 'Sudah Follow Up' : 'Belum Follow Up',
+          Tanggal_Follow_Up: fup.tanggal_followup || '',
+          Keterangan_Follow_Up: fup.keterangan_followup || '',
+          Link_Foto_Follow_Up:
+            fup.foto_followup_url && fup.foto_followup_url.startsWith('http')
+              ? fup.foto_followup_url
+              : fup.foto_followup_url
+              ? 'Lampiran Foto'
+              : ''
         };
       });
     }
@@ -2032,296 +1724,97 @@ follow_up  : id, temuan_id, kdtk, nama_toko, as, am, tanggal_followup, keteranga
     function exportToExcel() {
       try {
         if (typeof XLSX === 'undefined') {
-          showToast('Library Excel belum termuat. Periksa koneksi internet.', 'error');
+          showToast('Pustaka Excel belum dimuat.', 'error');
           return;
         }
-
         const rows = buildExportRows();
         const wb = XLSX.utils.book_new();
+        const wsTemuan = XLSX.utils.json_to_sheet(rows.length > 0 ? rows : [{ Keterangan: 'Belum ada data' }]);
+        XLSX.utils.book_append_sheet(wb, wsTemuan, 'Temuan_FollowUp');
 
-        const wsData = XLSX.utils.json_to_sheet(rows);
-        XLSX.utils.book_append_sheet(wb, wsData, 'Temuan_FollowUp');
-
-        const catMap = {};
-        state.temuan.forEach(t => {
-          const cat = t.kategori || 'Lain2';
-          catMap[cat] = (catMap[cat] || 0) + 1;
+        const summaryRows = [
+          { Metrik: 'Jumlah Temuan', Nilai: appState.temuan.length },
+          { Metrik: 'Sudah Di Follow Up', Nilai: appState.temuan.filter(t => isTemuanFollowedUp(t.id)).length },
+          {
+            Metrik: 'Belum Di Follow Up',
+            Nilai: Math.max(0, appState.temuan.length - appState.temuan.filter(t => isTemuanFollowedUp(t.id)).length)
+          }
+        ];
+        CATEGORIES.forEach(cat => {
+          summaryRows.push({
+            Metrik: `Kategori - ${cat}`,
+            Nilai: appState.temuan.filter(t => String(t.kategori || '').toLowerCase() === cat.toLowerCase()).length
+          });
         });
-        const summaryRows = Object.entries(catMap).map(([kategori, jumlah]) => ({
-          Kategori: kategori,
-          Jumlah_Temuan: jumlah
-        }));
+        DEPARTMENTS.forEach(dept => {
+          summaryRows.push({
+            Metrik: `Departemen - ${dept}`,
+            Nilai: appState.temuan.filter(t => String(t.tujuan || '').toUpperCase() === dept.toUpperCase()).length
+          });
+        });
         const wsSummary = XLSX.utils.json_to_sheet(summaryRows);
-        XLSX.utils.book_append_sheet(wb, wsSummary, 'Ringkasan_Kategori');
+        XLSX.utils.book_append_sheet(wb, wsSummary, 'Dashboard_Rekap');
 
-        const deptMap = {};
-        state.temuan.forEach(t => {
-          const dept = t.tujuan || 'Lain2';
-          deptMap[dept] = (deptMap[dept] || 0) + 1;
-        });
-        const deptRows = Object.entries(deptMap).map(([departemen, jumlah]) => ({
-          Departemen: departemen,
-          Jumlah_Temuan: jumlah
-        }));
-        const wsDept = XLSX.utils.json_to_sheet(deptRows);
-        XLSX.utils.book_append_sheet(wb, wsDept, 'Ringkasan_Departemen');
-
-        const today = new Date().toISOString().slice(0, 10);
-        XLSX.writeFile(wb, `TEMUAN_DAN_FOLLOW_UP_${today}.xlsx`);
-        showToast('Laporan berhasil diexport ke Excel (.xlsx)!', 'success');
+        XLSX.writeFile(wb, `TEMUAN_DAN_FOLLOW_UP_${new Date().toISOString().slice(0, 10)}.xlsx`);
+        showToast('File Excel berhasil diunduh.', 'success');
       } catch (err) {
-        console.error('Export Excel error:', err);
         showToast(`Gagal export Excel: ${err.message}`, 'error');
       }
     }
 
     function exportToPDF() {
       try {
-        if (!window.jspdf || !window.jspdf.jsPDF) {
-          showToast('Library PDF belum termuat. Periksa koneksi internet.', 'error');
+        const jsPDFCtor = window.jspdf && window.jspdf.jsPDF;
+        if (!jsPDFCtor) {
+          showToast('Pustaka PDF belum dimuat.', 'error');
           return;
         }
+        const doc = new jsPDFCtor({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+        const totalTemuan = appState.temuan.length;
+        const sudahFup = appState.temuan.filter(t => isTemuanFollowedUp(t.id)).length;
+        const belumFup = Math.max(0, totalTemuan - sudahFup);
 
-        const { jsPDF } = window.jspdf;
-        const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
-        const today = new Date().toISOString().slice(0, 10);
-
-        const total = state.temuan.length;
-        const sudahIds = new Set(state.follow_up.map(f => String(f.temuan_id)));
-        const sudahCount = state.temuan.filter(t => sudahIds.has(String(t.id))).length;
-        const belumCount = Math.max(0, total - sudahCount);
-
-        doc.setFontSize(15);
-        doc.setTextColor(15, 23, 42);
-        doc.text('TEMUAN DAN FOLLOW UP', 14, 15);
-
-        doc.setFontSize(9.5);
-        doc.setTextColor(71, 85, 105);
-        doc.text(`Tanggal Cetak: ${today}   |   Total Temuan: ${total}   |   Sudah Follow Up: ${sudahCount}   |   Belum Follow Up: ${belumCount}`, 14, 22);
-
-        const tableBody = state.temuan.map((t, idx) => {
-          const fup = getFollowUpForTemuan(t.id);
-          return [
-            idx + 1,
-            t.tanggal || '-',
-            `${t.kdtk} - ${t.nama_toko}\nAS: ${t.as || '-'} | AM: ${t.am || '-'}`,
-            t.kategori || '-',
-            t.tujuan || '-',
-            t.detail_temuan || '-',
-            fup ? 'Sudah FU' : 'Belum FU',
-            fup ? `${fup.tanggal_followup}: ${fup.keterangan_followup}` : '-'
-          ];
-        });
-
-        doc.autoTable({
-          startY: 27,
-          head: [['No', 'Tgl', 'KDTK, Toko, AS & AM', 'Kategori', 'Dept', 'Detail Temuan', 'Status', 'Follow Up']],
-          body: tableBody,
-          styles: { fontSize: 8, cellPadding: 2.5, overflow: 'linebreak' },
-          headStyles: { fillColor: [79, 70, 229], textColor: 255 },
-          columnStyles: {
-            0: { cellWidth: 10 },
-            1: { cellWidth: 22 },
-            2: { cellWidth: 48 },
-            3: { cellWidth: 22 },
-            4: { cellWidth: 20 },
-            5: { cellWidth: 66 },
-            6: { cellWidth: 20 },
-            7: { cellWidth: 59 }
-          }
-        });
-
-        doc.save(`TEMUAN_DAN_FOLLOW_UP_${today}.pdf`);
-        showToast('Laporan berhasil diexport ke PDF (.pdf)!', 'success');
-      } catch (err) {
-        console.error('Export PDF error:', err);
-        showToast(`Gagal export PDF: ${err.message}`, 'error');
-      }
-    }
-
-    /* =====================================================================
-       ADMIN AUTHENTICATION & SPREADSHEET SETTINGS
-    ===================================================================== */
-    function renderAdminView() {
-      const loginCard = document.getElementById('adminLoginCard');
-      const panelCard = document.getElementById('adminPanelCard');
-      const lockDot = document.getElementById('adminLockIndicator');
-      const adminNameEl = document.getElementById('activeAdminName');
-
-      if (lockDot) {
-        lockDot.className = state.isAdminAuthenticated
-          ? 'w-2 h-2 rounded-full bg-emerald-500'
-          : 'w-2 h-2 rounded-full bg-amber-400';
-      }
-
-      if (state.isAdminAuthenticated) {
-        loginCard?.classList.add('hidden');
-        panelCard?.classList.remove('hidden');
-        if (adminNameEl) adminNameEl.textContent = state.currentAdmin?.nama || state.currentAdmin?.username || 'Admin';
-        const urlInput = document.getElementById('appsScriptUrlInput');
-        if (urlInput) urlInput.value = state.scriptUrl || '';
-      } else {
-        loginCard?.classList.remove('hidden');
-        panelCard?.classList.add('hidden');
-      }
-    }
-
-    async function handleAdminLogin(event) {
-      event.preventDefault();
-
-      const username = (document.getElementById('adminUsernameInput')?.value || '').trim();
-      const password = String(document.getElementById('adminPasswordInput')?.value || '').trim();
-
-      if (!username || !password) {
-        showToast('Username dan password admin wajib diisi.', 'error');
-        return;
-      }
-
-      const btn = document.getElementById('adminLoginBtn');
-      if (btn) {
-        btn.disabled = true;
-        btn.classList.add('opacity-70');
-      }
-
-      try {
-        if (state.scriptUrl) {
-          await syncAllData(false);
-        }
-
-        const matchedAdmin = state.adminUsers.find(
-          u => String(u.username || '').trim().toLowerCase() === username.toLowerCase() &&
-               String(u.password || '').trim() === password
+        doc.setFontSize(14);
+        doc.text('LAPORAN TEMUAN DAN FOLLOW UP', 14, 15);
+        doc.setFontSize(9);
+        doc.text(
+          `Tanggal Cetak: ${new Date().toLocaleDateString('id-ID')} | Jumlah Temuan: ${totalTemuan} | Sudah Follow Up: ${sudahFup} | Belum Follow Up: ${belumFup}`,
+          14,
+          22
         );
 
-        if (!matchedAdmin) {
-          showToast('Username atau password admin tidak sesuai dengan database.', 'error');
-          return;
+        const rows = buildExportRows().map(r => [
+          r.No,
+          r.Tanggal_Temuan,
+          `${r.KDTK} - ${r.Nama_Toko}`,
+          `${r.AS || '-'} / ${r.AM || '-'}`,
+          `${r.Kategori} (${r.Tujuan_Dept})`,
+          r.Detail_Temuan,
+          r.Status_Follow_Up,
+          r.Keterangan_Follow_Up || '-'
+        ]);
+
+        if (typeof doc.autoTable === 'function') {
+          doc.autoTable({
+            startY: 27,
+            head: [['No', 'Tanggal', 'Toko', 'AS / AM', 'Kategori / Dept', 'Detail Temuan', 'Status', 'Keterangan Follow Up']],
+            body: rows,
+            styles: { fontSize: 8, cellPadding: 2 },
+            headStyles: { fillColor: [79, 70, 229] }
+          });
+        } else {
+          let y = 32;
+          rows.forEach(r => {
+            doc.text(r.join(' | ').slice(0, 140), 14, y);
+            y += 6;
+          });
         }
 
-        state.isAdminAuthenticated = true;
-        state.currentAdmin = matchedAdmin;
-        document.getElementById('adminLoginForm')?.reset();
-        renderAdminView();
-        showToast(`Selamat datang, ${matchedAdmin.nama || matchedAdmin.username}!`, 'success');
+        doc.save(`TEMUAN_DAN_FOLLOW_UP_${new Date().toISOString().slice(0, 10)}.pdf`);
+        showToast('File PDF berhasil diunduh.', 'success');
       } catch (err) {
-        console.error('Admin login error:', err);
-        showToast(`Gagal memverifikasi admin: ${err.message}`, 'error');
-      } finally {
-        if (btn) {
-          btn.disabled = false;
-          btn.classList.remove('opacity-70');
-        }
+        showToast(`Gagal export PDF: ${err.message}`, 'error');
       }
-    }
-
-    function handleAdminLogout() {
-      state.isAdminAuthenticated = false;
-      state.currentAdmin = null;
-      renderAdminView();
-      showToast('Anda telah keluar dari menu admin.', 'info');
-    }
-
-    async function saveSpreadsheetSettings() {
-      if (!state.isAdminAuthenticated) {
-        showToast('Silakan login admin terlebih dahulu.', 'error');
-        renderAdminView();
-        return;
-      }
-      const url = (document.getElementById('appsScriptUrlInput').value || '').trim();
-      state.scriptUrl = url;
-      localStorage.setItem(STORAGE_KEYS.SCRIPT_URL, url);
-      updateConnectionBadge();
-      await syncAllData(true);
-    }
-
-    async function setupDatabaseFromAdmin() {
-      if (!state.isAdminAuthenticated) {
-        showToast('Silakan login admin terlebih dahulu.', 'error');
-        renderAdminView();
-        return;
-      }
-      const urlInputVal = (document.getElementById('appsScriptUrlInput').value || state.scriptUrl || '').trim();
-      if (urlInputVal) {
-        state.scriptUrl = urlInputVal;
-        localStorage.setItem(STORAGE_KEYS.SCRIPT_URL, urlInputVal);
-        updateConnectionBadge();
-      }
-
-      try {
-        const json = await callBackendGet('setupSheets');
-        if (!json || !json.ok) throw new Error((json && json.error) || 'Gagal menyiapkan sheet database');
-        showToast(json.message || 'Sheet database berhasil dibuat otomatis!', 'success');
-        await syncAllData(false);
-      } catch (err) {
-        console.error('Setup sheets error:', err);
-        showToast(`Gagal auto-buat sheet: ${err.message}`, 'error');
-      }
-    }
-
-    function resetDemoData() {
-      if (!state.isAdminAuthenticated) {
-        showToast('Silakan login admin terlebih dahulu.', 'error');
-        renderAdminView();
-        return;
-      }
-      localStorage.removeItem(STORAGE_KEYS.ADMIN_USERS);
-      localStorage.removeItem(STORAGE_KEYS.MASTER_TOKO);
-      localStorage.removeItem(STORAGE_KEYS.TEMUAN);
-      localStorage.removeItem(STORAGE_KEYS.FOLLOW_UP);
-      loadLocalState();
-      renderAll();
-      renderAdminView();
-      showToast('Data demo telah direset ke kondisi awal.', 'info');
-    }
-
-    function copySchemaSummary() {
-      const codeEl = document.getElementById('schemaSummaryBlock');
-      if (!codeEl) return;
-      const temp = document.createElement('textarea');
-      temp.value = codeEl.innerText;
-      document.body.appendChild(temp);
-      temp.select();
-      document.execCommand('copy');
-      document.body.removeChild(temp);
-      showToast('Schema database disalin ke clipboard.', 'success');
-    }
-
-    function openPhotoModal(encodedUrl, title) {
-      const url = decodeURIComponent(encodedUrl);
-      document.getElementById('photoModalTitle').textContent = title || 'Foto Temuan';
-      document.getElementById('photoModalImg').src = url;
-      document.getElementById('photoModal').classList.remove('hidden');
-    }
-
-    function closePhotoModal() {
-      document.getElementById('photoModal').classList.add('hidden');
-      document.getElementById('photoModalImg').src = '';
-    }
-
-    /* =====================================================================
-       TOAST NOTIFICATION HELPER
-    ===================================================================== */
-    function showToast(message, type = 'info') {
-      const container = document.getElementById('toastContainer');
-      if (!container) return;
-
-      const styles = {
-        success: 'bg-emerald-600 text-white',
-        error: 'bg-rose-600 text-white',
-        info: 'bg-slate-800 text-white'
-      };
-
-      const toast = document.createElement('div');
-      toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium transition-all duration-300 ${styles[type] || styles.info}`;
-      toast.textContent = message;
-
-      container.appendChild(toast);
-
-      setTimeout(() => {
-        toast.style.opacity = '0';
-        toast.style.transform = 'translateY(-6px)';
-        setTimeout(() => toast.remove(), 300);
-      }, 3200);
     }
 
     function escapeHtml(str) {
@@ -2337,8 +1830,34 @@ follow_up  : id, temuan_id, kdtk, nama_toko, as, am, tanggal_followup, keteranga
       return String(str ?? '')
         .replace(/\\/g, '\\\\')
         .replace(/'/g, "\\'")
-        .replace(/"/g, '&quot;');
+        .replace(/"/g, '&quot;')
+        .replace(/\n/g, ' ');
     }
+
+    function renderAll() {
+      renderDashboard();
+      if (currentTab === 'followup') renderFollowUpList();
+      if (currentTab === 'admin') renderAdminView();
+    }
+
+    // Inisialisasi aplikasi & sinkronisasi otomatis agar selalu tersinkron
+    setScriptUrl(getScriptUrl());
+    loadLocalCache();
+    updateConnectionBadge(Boolean(getScriptUrl()));
+    renderAll();
+    syncAllData(false);
+
+    setInterval(() => {
+      if (!document.hidden) {
+        syncAllData(false);
+      }
+    }, AUTO_SYNC_INTERVAL_MS);
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) {
+        syncAllData(false);
+      }
+    });
   </script>
 </body>
 </html>
