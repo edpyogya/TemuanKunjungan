@@ -525,13 +525,37 @@
         <input
           id="followupSearchInput"
           type="text"
-          oninput="renderFollowupPage()"
+          oninput="onFollowupFilterChanged()"
           placeholder="Cari toko / KDTK..."
           class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 w-full sm:w-64"
         />
       </div>
 
       <div id="followupListContainer" class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5"></div>
+
+      <!-- Follow Up Pagination Footer (Maks 10 item per halaman) -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <p id="followupPaginationInfo" class="text-xs text-slate-600 font-medium">Menampilkan 0 dari 0 data</p>
+        <div class="flex items-center gap-2">
+          <button
+            id="followupPrevPageBtn"
+            type="button"
+            onclick="changeFollowupPage(-1)"
+            class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
+          >
+            Sebelumnya
+          </button>
+          <span id="followupPageIndicator" class="px-3 py-1.5 text-xs sm:text-sm font-bold text-slate-700">Hal 1 / 1</span>
+          <button
+            id="followupNextPageBtn"
+            type="button"
+            onclick="changeFollowupPage(1)"
+            class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
+          >
+            Berikutnya
+          </button>
+        </div>
+      </div>
     </section>
 
     <!-- ==================== TAB MASTER TOKO ==================== -->
@@ -1191,11 +1215,16 @@ function doPost(e) {
     const KATEGORI_LIST = ['Printer', 'Monitor', 'Scaner', 'Fingerprint', 'CPU', 'UPS', 'ITV', 'Lain2'];
     const DEPT_LIST = ['EDP', 'GA', 'DEV', 'PROJECT', 'FRC', 'ACL', 'AREA'];
     const ITEMS_PER_PAGE = 5;
+    const FOLLOWUP_ITEMS_PER_PAGE = 10;
 
     const STORAGE_KEYS = {
       GAS_URL: 'tfu_gas_url_v1',
       SESSION: 'tfu_session_v1'
     };
+
+    // URL Google Apps Script Web App default agar otomatis terhubung dengan database Spreadsheet
+    // Ganti nilai di bawah ini dengan URL Web App Google Apps Script Anda jika diperlukan
+    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbxadfekmKDjt7LgrEW396U713_MxHt6skymI_r_V4fh6_-NamNMJsmvqsu0r2aE6LBA/exec';
 
     // =========================================================================
     // APPLICATION STATE (LIVE SPREADSHEET MEMORY ONLY)
@@ -1207,11 +1236,13 @@ function doPost(e) {
       password: []
     };
     let currentPage = 1;
+    let currentFollowupPage = 1;
     let currentTemuanFotoDataUrl = '';
     const followupFotoMap = {}; // temuanId -> base64 string
 
     function getGasUrl() {
-      return (localStorage.getItem(STORAGE_KEYS.GAS_URL) || '').trim();
+      const savedUrl = (localStorage.getItem(STORAGE_KEYS.GAS_URL) || '').trim();
+      return savedUrl || DEFAULT_GAS_URL;
     }
 
     function getSessionUser() {
@@ -1292,6 +1323,54 @@ function doPost(e) {
         .replaceAll('>', '&gt;')
         .replaceAll('"', '&quot;')
         .replaceAll("'", '&#039;');
+    }
+
+    function extractGoogleDriveId(urlStr) {
+      const s = String(urlStr || '').trim();
+      if (!s) return '';
+      const idParamMatch = s.match(/[?&]id=([a-zA-Z0-9_-]{10,})/);
+      if (idParamMatch && idParamMatch[1]) return idParamMatch[1];
+      const filePathMatch = s.match(/\/d\/([a-zA-Z0-9_-]{10,})/);
+      if (filePathMatch && filePathMatch[1]) return filePathMatch[1];
+      return '';
+    }
+
+    function normalizePhotoUrl(urlStr, fallbackPreview = '', fallbackLabel = 'Foto Bukti') {
+      if (fallbackPreview && String(fallbackPreview).startsWith('data:image')) {
+        return fallbackPreview;
+      }
+      const raw = String(urlStr || '').trim();
+      if (!raw) {
+        return `https://placehold.co/600x400/eef2ff/3730a3?text=${encodeURIComponent(fallbackLabel)}`;
+      }
+      if (raw.startsWith('data:image')) {
+        return raw;
+      }
+      const driveId = extractGoogleDriveId(raw);
+      if (driveId) {
+        return `https://lh3.googleusercontent.com/d/${driveId}=w1000`;
+      }
+      return raw;
+    }
+
+    function handlePhotoLoadError(imgEl, originalUrl, label = 'Foto Bukti') {
+      if (!imgEl) return;
+      const step = Number(imgEl.dataset.fallbackStep || '0');
+      const driveId = extractGoogleDriveId(originalUrl || imgEl.dataset.rawSrc || imgEl.src || '');
+
+      if (step === 0 && driveId) {
+        imgEl.dataset.fallbackStep = '1';
+        imgEl.src = `https://drive.google.com/thumbnail?id=${driveId}&sz=w1000`;
+        return;
+      }
+      if (step === 1 && driveId) {
+        imgEl.dataset.fallbackStep = '2';
+        imgEl.src = `https://drive.google.com/uc?export=view&id=${driveId}`;
+        return;
+      }
+
+      imgEl.onerror = null;
+      imgEl.src = `https://placehold.co/600x400/f1f5f9/475569?text=${encodeURIComponent(label + ' (Cek Izin Drive)')}`;
     }
 
     // =========================================================================
@@ -1576,7 +1655,7 @@ function doPost(e) {
         showToast('URL Google Apps Script disimpan. Menyinkronkan data...', 'info');
       } else {
         localStorage.removeItem(STORAGE_KEYS.GAS_URL);
-        showToast('URL Google Apps Script dihapus.', 'info');
+        showToast('Kembali menggunakan URL Google Apps Script default.', 'info');
       }
       closeSettingsModal();
       syncAllData(true);
@@ -1907,11 +1986,9 @@ function doPost(e) {
     // =========================================================================
     // FOLLOW UP PAGE & SUBMISSION
     // =========================================================================
-    function renderFollowupPage() {
-      const container = document.getElementById('followupListContainer');
+    function getFilteredFollowupItems() {
       const query = (document.getElementById('followupSearchInput')?.value || '').trim().toLowerCase();
-
-      const pendingItems = appState.temuan.filter((t) => {
+      return appState.temuan.filter((t) => {
         if (t.status === 'SUDAH') return false;
         if (!query) return true;
         return (
@@ -1921,133 +1998,180 @@ function doPost(e) {
           String(t.tujuan).toLowerCase().includes(query)
         );
       });
+    }
 
-      if (pendingItems.length === 0) {
+    function onFollowupFilterChanged() {
+      currentFollowupPage = 1;
+      renderFollowupPage();
+    }
+
+    function changeFollowupPage(delta) {
+      const filtered = getFilteredFollowupItems();
+      const totalPages = Math.max(1, Math.ceil(filtered.length / FOLLOWUP_ITEMS_PER_PAGE));
+      currentFollowupPage = Math.min(totalPages, Math.max(1, currentFollowupPage + delta));
+      renderFollowupPage();
+    }
+
+    function renderFollowupPage() {
+      const container = document.getElementById('followupListContainer');
+      const pendingItems = getFilteredFollowupItems();
+      const totalItems = pendingItems.length;
+      const totalPages = Math.max(1, Math.ceil(totalItems / FOLLOWUP_ITEMS_PER_PAGE));
+
+      if (currentFollowupPage > totalPages) currentFollowupPage = totalPages;
+
+      const startIdx = (currentFollowupPage - 1) * FOLLOWUP_ITEMS_PER_PAGE;
+      const endIdx = Math.min(startIdx + FOLLOWUP_ITEMS_PER_PAGE, totalItems);
+      const pageItems = pendingItems.slice(startIdx, endIdx);
+
+      if (pageItems.length === 0) {
         container.innerHTML = `
           <div class="col-span-full bg-white rounded-2xl p-8 text-center border border-slate-200">
             <p class="text-base font-bold text-emerald-700">Tidak ada temuan yang menunggu Follow Up!</p>
             <p class="text-xs sm:text-sm text-slate-500 mt-1">Semua temuan toko sudah di-follow up atau belum ada data yang cocok dengan pencarian.</p>
           </div>
         `;
-        return;
+      } else {
+        const todayISO = getTodayDateISO();
+
+        container.innerHTML = pageItems
+          .map((item) => {
+            const imgSrc = normalizePhotoUrl(item.foto_url, item.foto_preview, 'Foto ' + item.kdtk);
+            return `
+              <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 flex flex-col justify-between gap-4">
+                <div class="space-y-3">
+                  <div class="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span class="px-2.5 py-0.5 rounded-lg text-xs font-extrabold bg-indigo-50 text-indigo-700">${escapeHtml(item.kdtk)}</span>
+                        <h3 class="text-sm sm:text-base font-extrabold text-slate-900">${escapeHtml(item.nama_toko)}</h3>
+                      </div>
+                      <p class="text-[11px] font-mono text-slate-500 mt-1 break-all">ID: ${escapeHtml(item.id)}</p>
+                      <p class="text-xs text-slate-500 mt-0.5">Waktu Input: <span class="font-semibold text-slate-700">${escapeHtml(item.tanggal_waktu || '-')}</span></p>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800 shrink-0">Belum Follow Up</span>
+                  </div>
+
+                  <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                    <span class="px-2.5 py-1 rounded-lg font-bold bg-slate-100 text-slate-800">Kategori: ${escapeHtml(item.kategori)}</span>
+                    <span class="px-2.5 py-1 rounded-lg font-bold bg-amber-50 text-amber-800 border border-amber-200/70">Tujuan Dept: ${escapeHtml(item.tujuan)}</span>
+                  </div>
+
+                  <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200/70">
+                    <div><span class="text-slate-400 block text-[11px]">KDTK</span><strong class="text-slate-800">${escapeHtml(item.kdtk)}</strong></div>
+                    <div><span class="text-slate-400 block text-[11px]">AS</span><strong class="text-slate-800">${escapeHtml(item.as_name || '-')}</strong></div>
+                    <div><span class="text-slate-400 block text-[11px]">AM</span><strong class="text-slate-800">${escapeHtml(item.am_name || '-')}</strong></div>
+                  </div>
+
+                  <div class="text-xs sm:text-sm text-slate-700 bg-amber-50/50 border border-amber-200/60 p-3 rounded-xl space-y-1">
+                    <span class="font-bold text-slate-800 block text-xs uppercase tracking-wide">Detail Temuan</span>
+                    <p class="whitespace-pre-line leading-relaxed">${escapeHtml(item.detail)}</p>
+                  </div>
+
+                  <div class="flex items-center gap-3.5 bg-slate-50/70 p-3 rounded-xl border border-slate-200/60">
+                    <img
+                      src="${escapeHtml(imgSrc)}"
+                      data-raw-src="${escapeHtml(item.foto_url || '')}"
+                      data-fallback-step="0"
+                      onerror="handlePhotoLoadError(this, this.dataset.rawSrc, 'Foto Temuan')"
+                      alt="Foto Temuan ${escapeHtml(item.kdtk)}"
+                      onclick="openImageModal('${escapeHtml(imgSrc)}', 'Foto Temuan ${escapeHtml(item.kdtk)}', '${escapeHtml(item.foto_url || '')}')"
+                      class="w-24 h-24 rounded-xl object-cover border border-slate-200 cursor-pointer hover:opacity-90 shrink-0"
+                    />
+                    <div class="text-xs text-slate-500 space-y-1.5 min-w-0">
+                      <p class="font-bold text-slate-800">Foto Bukti Temuan</p>
+                      <p class="text-[11px] text-slate-500">Klik foto untuk memperbesar bukti temuan toko.</p>
+                      <div class="flex flex-wrap items-center gap-3 pt-0.5">
+                        <button
+                          type="button"
+                          onclick="openImageModal('${escapeHtml(imgSrc)}', 'Foto Temuan ${escapeHtml(item.kdtk)}', '${escapeHtml(item.foto_url || '')}')"
+                          class="text-indigo-700 font-semibold hover:underline cursor-pointer"
+                        >
+                          Lihat Foto
+                        </button>
+                        <button
+                          type="button"
+                          onclick="openWaModalForTemuan('${escapeHtml(item.id)}')"
+                          class="inline-flex items-center gap-1 text-emerald-700 font-semibold hover:underline cursor-pointer"
+                        >
+                          Kirim ke WA
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Follow Up Form -->
+                <form onsubmit="handleSubmitFollowUp(event, '${escapeHtml(item.id)}')" class="pt-3 border-t border-slate-100 space-y-3">
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label class="block text-xs font-semibold text-slate-700 mb-1">
+                        Tanggal Follow Up <span class="text-rose-500">*</span>
+                      </label>
+                      <input
+                        id="fuDate-${escapeHtml(item.id)}"
+                        type="date"
+                        value="${todayISO}"
+                        required
+                        class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      />
+                    </div>
+
+                    <div>
+                      <label class="block text-xs font-semibold text-slate-700 mb-1">
+                        Foto Hasil Follow Up <span class="text-rose-500">*</span>
+                      </label>
+                      <input
+                        id="fuFoto-${escapeHtml(item.id)}"
+                        type="file"
+                        accept="image/*"
+                        capture="environment"
+                        required
+                        onchange="handleFollowupFotoChange(event, '${escapeHtml(item.id)}')"
+                        class="block w-full text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer"
+                      />
+                    </div>
+                  </div>
+
+                  <div id="fuPreviewWrap-${escapeHtml(item.id)}" class="hidden">
+                    <img id="fuPreviewImg-${escapeHtml(item.id)}" src="" alt="Preview Follow Up" class="h-28 rounded-xl border border-slate-200 object-contain bg-slate-50" />
+                  </div>
+
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">
+                      Keterangan Follow Up <span class="text-rose-500">*</span>
+                    </label>
+                    <textarea
+                      id="fuKet-${escapeHtml(item.id)}"
+                      rows="2"
+                      required
+                      placeholder="Tuliskan tindakan perbaikan dan hasil follow up..."
+                      class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    ></textarea>
+                  </div>
+
+                  <button
+                    id="fuSubmitBtn-${escapeHtml(item.id)}"
+                    type="submit"
+                    class="w-full py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition cursor-pointer"
+                  >
+                    Simpan Follow Up
+                  </button>
+                </form>
+              </div>
+            `;
+          })
+          .join('');
       }
 
-      const todayISO = getTodayDateISO();
+      document.getElementById('paginationInfo').textContent =
+        totalItems === 0
+          ? 'Menampilkan 0 dari 0 data'
+          : `Menampilkan ${startIdx + 1}–${endIdx} dari ${totalItems} data (Maks 5 item/hal)`;
 
-      container.innerHTML = pendingItems
-        .map((item) => {
-          const imgSrc = item.foto_preview || item.foto_url || 'https://placehold.co/600x400?text=No+Image';
-          return `
-            <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 flex flex-col justify-between gap-4">
-              <div class="space-y-3">
-                <div class="flex items-start justify-between gap-2">
-                  <div>
-                    <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700 mb-1">
-                      BELUM FOLLOW UP
-                    </span>
-                    <h3 class="text-base font-extrabold text-slate-900">
-                      ${escapeHtml(item.kdtk)} — ${escapeHtml(item.nama_toko)}
-                    </h3>
-                    <p class="text-xs text-slate-500">
-                      ID: <span class="font-semibold">${escapeHtml(item.id)}</span> • ${escapeHtml(item.tanggal_waktu)}
-                    </p>
-                  </div>
-                  <span class="px-2.5 py-1 rounded-xl text-xs font-bold bg-indigo-50 text-indigo-700 shrink-0">
-                    ${escapeHtml(item.tujuan)}
-                  </span>
-                </div>
-
-                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200/60">
-                  <div><span class="text-slate-400 block">Kategori</span><strong class="text-slate-700">${escapeHtml(item.kategori)}</strong></div>
-                  <div><span class="text-slate-400 block">AS</span><strong class="text-slate-700">${escapeHtml(item.as_name)}</strong></div>
-                  <div><span class="text-slate-400 block">AM</span><strong class="text-slate-700">${escapeHtml(item.am_name)}</strong></div>
-                </div>
-
-                <p class="text-xs sm:text-sm text-slate-700 bg-amber-50/50 border border-amber-200/60 p-3 rounded-xl">
-                  <span class="font-semibold text-slate-800">Detail Temuan:</span> ${escapeHtml(item.detail)}
-                </p>
-
-                <div class="flex items-center gap-3">
-                  <img
-                    src="${escapeHtml(imgSrc)}"
-                    alt="Foto Temuan ${escapeHtml(item.kdtk)}"
-                    onclick="openImageModal('${escapeHtml(imgSrc)}', 'Foto Temuan ${escapeHtml(item.kdtk)}')"
-                    class="w-20 h-20 rounded-xl object-cover border border-slate-200 cursor-pointer hover:opacity-90 shrink-0"
-                  />
-                  <div class="text-xs text-slate-500 space-y-1">
-                    <p class="font-semibold text-slate-700">Foto Bukti Temuan</p>
-                    <button
-                      type="button"
-                      onclick="openWaModalForTemuan('${escapeHtml(item.id)}')"
-                      class="inline-flex items-center gap-1 text-emerald-700 font-semibold hover:underline cursor-pointer"
-                    >
-                      Kirim ke WA
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Follow Up Form -->
-              <form onsubmit="handleSubmitFollowUp(event, '${escapeHtml(item.id)}')" class="pt-3 border-t border-slate-100 space-y-3">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">
-                      Tanggal Follow Up <span class="text-rose-500">*</span>
-                    </label>
-                    <input
-                      id="fuDate-${escapeHtml(item.id)}"
-                      type="date"
-                      value="${todayISO}"
-                      required
-                      class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                    />
-                  </div>
-
-                  <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">
-                      Foto Hasil Follow Up <span class="text-rose-500">*</span>
-                    </label>
-                    <input
-                      id="fuFoto-${escapeHtml(item.id)}"
-                      type="file"
-                      accept="image/*"
-                      capture="environment"
-                      required
-                      onchange="handleFollowupFotoChange(event, '${escapeHtml(item.id)}')"
-                      class="block w-full text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer"
-                    />
-                  </div>
-                </div>
-
-                <div id="fuPreviewWrap-${escapeHtml(item.id)}" class="hidden">
-                  <img id="fuPreviewImg-${escapeHtml(item.id)}" src="" alt="Preview Follow Up" class="h-28 rounded-xl border border-slate-200 object-contain bg-slate-50" />
-                </div>
-
-                <div>
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">
-                    Keterangan Follow Up <span class="text-rose-500">*</span>
-                  </label>
-                  <textarea
-                    id="fuKet-${escapeHtml(item.id)}"
-                    rows="2"
-                    required
-                    placeholder="Tuliskan tindakan perbaikan dan hasil follow up..."
-                    class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                  ></textarea>
-                </div>
-
-                <button
-                  id="fuSubmitBtn-${escapeHtml(item.id)}"
-                  type="submit"
-                  class="w-full py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition cursor-pointer"
-                >
-                  Simpan Follow Up
-                </button>
-              </form>
-            </div>
-          `;
-        })
-        .join('');
+      document.getElementById('pageIndicator').textContent = `Hal ${currentPage} / ${totalPages}`;
+      document.getElementById('prevPageBtn').disabled = currentPage <= 1;
+      document.getElementById('nextPageBtn').disabled = currentPage >= totalPages;
     }
 
     async function handleFollowupFotoChange(event, temuanId) {
@@ -2057,38 +2181,37 @@ function doPost(e) {
 
       if (!file) {
         delete followupFotoMap[temuanId];
-        wrap?.classList.add('hidden');
+        if (wrap) wrap.classList.add('hidden');
         return;
       }
 
       try {
         const compressed = await compressImageFile(file);
         followupFotoMap[temuanId] = compressed;
-        if (img && wrap) {
-          img.src = compressed;
-          wrap.classList.remove('hidden');
-        }
+        if (img) img.src = compressed;
+        if (wrap) wrap.classList.remove('hidden');
       } catch (err) {
         console.error('Gagal kompres foto follow up:', err);
-        showToast('Gagal memproses foto follow up.', 'error');
+        showToast('Gagal memproses foto hasil follow up.', 'error');
       }
     }
 
     async function handleSubmitFollowUp(event, temuanId) {
       event.preventDefault();
 
-      const temuan = appState.temuan.find((t) => String(t.id) === String(temuanId));
-      if (!temuan) {
+      const temuanIdx = appState.temuan.findIndex((t) => String(t.id) === String(temuanId));
+      if (temuanIdx === -1) {
         showToast('Data temuan tidak ditemukan.', 'error');
         return;
       }
 
-      const tanggalFollowup = document.getElementById(`fuDate-${temuanId}`).value;
-      const keterangan = document.getElementById(`fuKet-${temuanId}`).value.trim();
-      const fotoBase64 = followupFotoMap[temuanId];
+      const temuan = appState.temuan[temuanIdx];
+      const tanggalFollowup = (document.getElementById(`fuDate-${temuanId}`)?.value || '').trim();
+      const keterangan = (document.getElementById(`fuKet-${temuanId}`)?.value || '').trim();
+      const fotoBase64 = followupFotoMap[temuanId] || '';
 
       if (!tanggalFollowup || !keterangan) {
-        showToast('Tanggal dan keterangan follow up wajib diisi!', 'error');
+        showToast('Tanggal follow up dan keterangan wajib diisi!', 'error');
         return;
       }
 
@@ -2103,21 +2226,25 @@ function doPost(e) {
         btn.textContent = 'Menyimpan...';
       }
 
-      const fuId = 'FUP-' + Date.now().toString().slice(-6);
-      const createdAt = formatDetailedDateTime(new Date());
-      let fotoUrl = `https://placehold.co/800x600/d1fae5/065f46?text=${encodeURIComponent('Bukti FollowUp ' + temuan.kdtk)}`;
+      const now = new Date();
+      const fuId = `fu_${temuan.id}_${getCompactDateYMD(now)}`;
+      const fuRecord = {
+        id: fuId,
+        temuan_id: temuan.id,
+        kdtk: temuan.kdtk,
+        nama_toko: temuan.nama_toko,
+        tanggal_followup: tanggalFollowup,
+        keterangan,
+        foto_url: `https://placehold.co/800x600/ecfdf5/065f46?text=${encodeURIComponent('FollowUp ' + temuan.kdtk)}`,
+        foto_preview: fotoBase64,
+        created_at: formatDetailedDateTime(now)
+      };
 
       const gasResp = await postToGas({
         action: 'addFollowUp',
         data: {
-          id: fuId,
-          temuan_id: temuan.id,
-          kdtk: temuan.kdtk,
-          nama_toko: temuan.nama_toko,
-          tanggal_followup: tanggalFollowup,
-          keterangan,
-          fotoBase64,
-          created_at: createdAt
+          ...fuRecord,
+          fotoBase64
         }
       });
 
@@ -2130,130 +2257,97 @@ function doPost(e) {
       }
 
       if (gasResp.foto_url) {
-        fotoUrl = gasResp.foto_url;
+        fuRecord.foto_url = gasResp.foto_url;
       }
 
-      const newFu = {
-        id: fuId,
-        temuan_id: temuan.id,
-        kdtk: temuan.kdtk,
-        nama_toko: temuan.nama_toko,
-        tanggal_followup: tanggalFollowup,
-        keterangan,
-        foto_url: fotoUrl,
-        foto_preview: fotoBase64,
-        created_at: createdAt
-      };
-
-      appState.follow_up.unshift(newFu);
-      temuan.status = 'SUDAH';
+      appState.follow_up.unshift(fuRecord);
+      appState.temuan[temuanIdx].status = 'SUDAH';
       delete followupFotoMap[temuanId];
 
       renderAll();
       renderFollowupPage();
-      showToast(`Follow up untuk ${temuan.kdtk} (${temuan.nama_toko}) berhasil disimpan!`, 'success');
+      showToast(`Follow up untuk ${temuan.kdtk} - ${temuan.nama_toko} berhasil disimpan!`, 'success');
     }
 
     // =========================================================================
-    // DASHBOARD & PAGINATED LIST (5 ITEMS PER PAGE)
+    // DASHBOARD & PAGINATED FINDINGS LIST (5 ITEMS PER PAGE)
     // =========================================================================
-    function renderAll() {
-      updateConnectionBadge();
-      updateAdminGateUI();
-      renderDashboardStats();
-      renderPaginatedRecords();
-      renderMasterTokoList();
-      renderAdminTemuanList();
-    }
-
-    function renderDashboardStats() {
-      const total = appState.temuan.length;
-      const sudah = appState.temuan.filter((t) => t.status === 'SUDAH').length;
-      const belum = total - sudah;
-      const persen = total > 0 ? Math.round((sudah / total) * 100) : 0;
-
-      document.getElementById('kpiTotalTemuan').textContent = total;
-      document.getElementById('kpiSudahFollowup').textContent = sudah;
-      document.getElementById('kpiBelumFollowup').textContent = belum;
-      document.getElementById('kpiPersenFollowup').textContent = `${persen}% terselesaikan`;
-      document.getElementById('kpiTotalToko').textContent = appState.mastertoko.length;
-      document.getElementById('pendingFollowupBadge').textContent = belum;
-
-      // 1. Jumlah Temuan per Kategori
-      const katContainer = document.getElementById('kategoriStatsContainer');
-      katContainer.innerHTML = KATEGORI_LIST.map((kat) => {
-        const count = appState.temuan.filter(
-          (t) => String(t.kategori).toLowerCase() === kat.toLowerCase()
-        ).length;
-        const pct = total > 0 ? Math.round((count / total) * 100) : 0;
-        return `
-          <div>
-            <div class="flex items-center justify-between text-xs sm:text-sm mb-1">
-              <span class="font-semibold text-slate-700">${escapeHtml(kat)}</span>
-              <span class="font-bold text-slate-900">${count} <span class="text-slate-400 font-normal">(${pct}%)</span></span>
-            </div>
-            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
-              <div class="h-full bg-indigo-600 rounded-full transition-all duration-300" style="width: ${pct}%"></div>
-            </div>
-          </div>
-        `;
-      }).join('');
-
-      // 2. Jumlah Temuan per Departemen
-      const deptContainer = document.getElementById('deptStatsContainer');
-      deptContainer.innerHTML = DEPT_LIST.map((dept) => {
-        const count = appState.temuan.filter(
-          (t) => String(t.tujuan).toUpperCase() === dept.toUpperCase()
-        ).length;
-        const pct = total > 0 ? Math.round((count / total) * 100) : 0;
-        return `
-          <div>
-            <div class="flex items-center justify-between text-xs sm:text-sm mb-1">
-              <span class="font-semibold text-slate-700">${escapeHtml(dept)}</span>
-              <span class="font-bold text-slate-900">${count} <span class="text-slate-400 font-normal">(${pct}%)</span></span>
-            </div>
-            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
-              <div class="h-full bg-emerald-600 rounded-full transition-all duration-300" style="width: ${pct}%"></div>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
     function getFilteredTemuan() {
-      const q = (document.getElementById('searchListInput')?.value || '').trim().toLowerCase();
+      const query = (document.getElementById('searchListInput')?.value || '').trim().toLowerCase();
       const statusFilter = document.getElementById('filterStatusSelect')?.value || 'ALL';
 
-      return appState.temuan.filter((t) => {
-        if (statusFilter !== 'ALL' && t.status !== statusFilter) return false;
-        if (!q) return true;
+      return (appState.temuan || []).filter((item) => {
+        const matchesStatus = statusFilter === 'ALL' || item.status === statusFilter;
+        if (!matchesStatus) return false;
+        if (!query) return true;
+
         return (
-          String(t.id).toLowerCase().includes(q) ||
-          String(t.kdtk).toLowerCase().includes(q) ||
-          String(t.nama_toko).toLowerCase().includes(q) ||
-          String(t.as_name).toLowerCase().includes(q) ||
-          String(t.am_name).toLowerCase().includes(q) ||
-          String(t.kategori).toLowerCase().includes(q) ||
-          String(t.tujuan).toLowerCase().includes(q) ||
-          String(t.detail).toLowerCase().includes(q)
+          String(item.id).toLowerCase().includes(query) ||
+          String(item.kdtk).toLowerCase().includes(query) ||
+          String(item.nama_toko).toLowerCase().includes(query) ||
+          String(item.as_name).toLowerCase().includes(query) ||
+          String(item.am_name).toLowerCase().includes(query) ||
+          String(item.kategori).toLowerCase().includes(query) ||
+          String(item.tujuan).toLowerCase().includes(query) ||
+          String(item.detail).toLowerCase().includes(query)
         );
       });
     }
 
     function onFilterChanged() {
       currentPage = 1;
-      renderPaginatedRecords();
+      renderRecordsList();
     }
 
     function changePage(delta) {
       const filtered = getFilteredTemuan();
       const totalPages = Math.max(1, Math.ceil(filtered.length / ITEMS_PER_PAGE));
       currentPage = Math.min(totalPages, Math.max(1, currentPage + delta));
-      renderPaginatedRecords();
+      renderRecordsList();
     }
 
-    function renderPaginatedRecords() {
-      const listEl = document.getElementById('recordsListContainer');
+    function renderDashboardKPIs() {
+      const total = appState.temuan.length;
+      const sudah = appState.temuan.filter((t) => t.status === 'SUDAH').length;
+      const belum = total - sudah;
+      const persen = total > 0 ? Math.round((sudah / total) * 100) : 0;
+
+      document.getElementById('kpiTotalTemuan').textContent = String(total);
+      document.getElementById('kpiSudahFollowup').textContent = String(sudah);
+      document.getElementById('kpiPersenFollowup').textContent = `${persen}% terselesaikan`;
+      document.getElementById('kpiBelumFollowup').textContent = String(belum);
+      document.getElementById('kpiTotalToko').textContent = String(appState.mastertoko.length);
+      document.getElementById('pendingFollowupBadge').textContent = String(belum);
+    }
+
+    function renderBreakdownBars(containerId, labels, extractorFn, barColorClass) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+
+      const total = appState.temuan.length;
+      container.innerHTML = labels
+        .map((label) => {
+          const count = appState.temuan.filter((item) => extractorFn(item, label)).length;
+          const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+          return `
+            <div>
+              <div class="flex items-center justify-between text-xs mb-1">
+                <span class="font-semibold text-slate-700">${escapeHtml(label)}</span>
+                <span class="font-bold text-slate-900">${count} <span class="text-slate-400 font-normal">(${pct}%)</span></span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                <div class="h-full ${barColorClass} rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function renderRecordsList() {
+      const container = document.getElementById('recordsListContainer');
+      if (!container) return;
+
       const filtered = getFilteredTemuan();
       const totalItems = filtered.length;
       const totalPages = Math.max(1, Math.ceil(totalItems / ITEMS_PER_PAGE));
@@ -2265,100 +2359,97 @@ function doPost(e) {
       const pageItems = filtered.slice(startIdx, endIdx);
 
       if (pageItems.length === 0) {
-        listEl.innerHTML = `
-          <div class="p-8 text-center text-slate-500 text-sm">
-            Belum ada data temuan yang sesuai dengan filter.
+        container.innerHTML = `
+          <div class="p-8 text-center text-xs sm:text-sm text-slate-500">
+            Belum ada data temuan yang sesuai dengan filter atau database Spreadsheet masih kosong.
           </div>
         `;
       } else {
-        listEl.innerHTML = pageItems
+        container.innerHTML = pageItems
           .map((item) => {
             const fu = appState.follow_up.find((f) => String(f.temuan_id) === String(item.id));
-            const isSudah = item.status === 'SUDAH';
-            const temuanImg = item.foto_preview || item.foto_url || 'https://placehold.co/400x300?text=No+Foto';
+            const isSudah = item.status === 'SUDAH' || Boolean(fu);
+            const imgSrc = normalizePhotoUrl(item.foto_url, item.foto_preview, 'Foto ' + item.kdtk);
+            const fuImgSrc = fu ? normalizePhotoUrl(fu.foto_url, fu.foto_preview, 'FollowUp ' + item.kdtk) : '';
 
-            const statusBadge = isSudah
-              ? `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">Sudah Follow Up</span>`
-              : `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-800">Belum Follow Up</span>`;
+            return `
+              <div class="p-4 sm:p-5 hover:bg-slate-50/60 transition flex flex-col md:flex-row gap-4 justify-between">
+                <div class="flex items-start gap-3.5 min-w-0 flex-1">
+                  <img
+                    src="${escapeHtml(imgSrc)}"
+                    data-raw-src="${escapeHtml(item.foto_url || '')}"
+                    data-fallback-step="0"
+                    onerror="handlePhotoLoadError(this, this.dataset.rawSrc, 'Foto Temuan')"
+                    alt="Foto ${escapeHtml(item.kdtk)}"
+                    onclick="openImageModal('${escapeHtml(imgSrc)}', 'Foto Temuan ${escapeHtml(item.kdtk)} - ${escapeHtml(item.nama_toko)}', '${escapeHtml(item.foto_url || '')}')"
+                    class="w-20 h-20 sm:w-24 sm:h-24 rounded-xl object-cover border border-slate-200 cursor-pointer hover:opacity-90 shrink-0"
+                  />
 
-            const fuBlock = fu
-              ? `
-                <div class="mt-3 p-3 rounded-xl bg-emerald-50/70 border border-emerald-200/80 text-xs space-y-1.5">
-                  <div class="flex flex-wrap items-center justify-between gap-2">
-                    <span class="font-bold text-emerald-900">Hasil Follow Up (${escapeHtml(fu.tanggal_followup)})</span>
+                  <div class="min-w-0 flex-1 space-y-1.5">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="px-2.5 py-0.5 rounded-lg text-xs font-extrabold bg-indigo-50 text-indigo-700">${escapeHtml(item.kdtk)}</span>
+                      <h3 class="text-sm sm:text-base font-extrabold text-slate-900">${escapeHtml(item.nama_toko)}</h3>
+                      ${
+                        isSudah
+                          ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Sudah Follow Up</span>`
+                          : `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800">Belum Follow Up</span>`
+                      }
+                      <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-700">${escapeHtml(item.kategori)}</span>
+                      <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200/70">Dept: ${escapeHtml(item.tujuan)}</span>
+                    </div>
+
+                    <p class="text-[11px] font-mono text-slate-500 break-all">${escapeHtml(item.id)} • ${escapeHtml(item.tanggal_waktu || '-')}</p>
+                    <p class="text-xs sm:text-sm text-slate-700 whitespace-pre-line">${escapeHtml(item.detail)}</p>
+                    <p class="text-xs text-slate-500">
+                      AS: <span class="font-semibold text-slate-700">${escapeHtml(item.as_name || '-')}</span> •
+                      AM: <span class="font-semibold text-slate-700">${escapeHtml(item.am_name || '-')}</span>
+                    </p>
+
                     ${
-                      fu.foto_preview || fu.foto_url
-                        ? `<button type="button" onclick="openImageModal('${escapeHtml(fu.foto_preview || fu.foto_url)}', 'Foto Follow Up ${escapeHtml(item.kdtk)}')" class="text-emerald-700 font-semibold underline cursor-pointer">Lihat Foto Follow Up</button>`
+                      fu
+                        ? `
+                      <div class="mt-2 p-3 rounded-xl bg-emerald-50/70 border border-emerald-200/70 text-xs flex items-start gap-3">
+                        <img
+                          src="${escapeHtml(fuImgSrc)}"
+                          data-raw-src="${escapeHtml(fu.foto_url || '')}"
+                          data-fallback-step="0"
+                          onerror="handlePhotoLoadError(this, this.dataset.rawSrc, 'Foto Follow Up')"
+                          alt="Foto Follow Up ${escapeHtml(item.kdtk)}"
+                          onclick="openImageModal('${escapeHtml(fuImgSrc)}', 'Foto Follow Up ${escapeHtml(item.kdtk)}', '${escapeHtml(fu.foto_url || '')}')"
+                          class="w-14 h-14 rounded-lg object-cover border border-emerald-200 cursor-pointer shrink-0"
+                        />
+                        <div class="space-y-0.5">
+                          <p class="font-bold text-emerald-900">Follow Up (${escapeHtml(fu.tanggal_followup)})</p>
+                          <p class="text-emerald-800">${escapeHtml(fu.keterangan)}</p>
+                        </div>
+                      </div>
+                    `
                         : ''
                     }
                   </div>
-                  <p class="text-slate-700">${escapeHtml(fu.keterangan)}</p>
                 </div>
-              `
-              : `
-                <div class="mt-3">
+
+                <div class="flex md:flex-col items-end justify-between md:justify-center gap-2 shrink-0">
                   <button
                     type="button"
-                    onclick="switchTab('followup')"
-                    class="text-xs font-semibold text-indigo-600 hover:underline cursor-pointer"
+                    onclick="openWaModalForTemuan('${escapeHtml(item.id)}')"
+                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs transition cursor-pointer"
                   >
-                    + Kerjakan Follow Up di menu Follow Up Temuan
+                    <span>Kirim WA</span>
                   </button>
-                </div>
-              `;
-
-            return `
-              <div class="p-4 sm:p-5 hover:bg-slate-50/70 transition">
-                <div class="flex flex-col md:flex-row md:items-start justify-between gap-4">
-                  <div class="flex items-start gap-3.5 flex-1 min-w-0">
-                    <img
-                      src="${escapeHtml(temuanImg)}"
-                      alt="Foto ${escapeHtml(item.kdtk)}"
-                      onclick="openImageModal('${escapeHtml(temuanImg)}', 'Foto Temuan ${escapeHtml(item.kdtk)}')"
-                      class="w-16 h-16 sm:w-20 sm:h-20 rounded-xl object-cover border border-slate-200 shrink-0 cursor-pointer hover:opacity-90"
-                    />
-                    <div class="min-w-0 flex-1">
-                      <div class="flex flex-wrap items-center gap-2">
-                        <span class="font-extrabold text-sm sm:text-base text-slate-900">
-                          ${escapeHtml(item.kdtk)} - ${escapeHtml(item.nama_toko)}
-                        </span>
-                        ${statusBadge}
-                        <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-indigo-50 text-indigo-700">
-                          ${escapeHtml(item.kategori)}
-                        </span>
-                        <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-200/80 text-slate-800">
-                          Tujuan: ${escapeHtml(item.tujuan)}
-                        </span>
-                      </div>
-
-                      <p class="text-xs text-slate-500 mt-1">
-                        ID: <span class="font-semibold">${escapeHtml(item.id)}</span> •
-                        Tanggal & Waktu: <span class="font-semibold text-slate-700">${escapeHtml(item.tanggal_waktu)}</span> •
-                        AS: <span class="font-medium">${escapeHtml(item.as_name)}</span> •
-                        AM: <span class="font-medium">${escapeHtml(item.am_name)}</span>
-                      </p>
-
-                      <p class="text-xs sm:text-sm text-slate-700 mt-2">
-                        ${escapeHtml(item.detail)}
-                      </p>
-
-                      ${fuBlock}
-                    </div>
-                  </div>
-
-                  <!-- Kirim WA Button on Result -->
-                  <div class="flex items-center justify-end shrink-0">
+                  ${
+                    !isSudah
+                      ? `
                     <button
                       type="button"
-                      onclick="openWaModalForTemuan('${escapeHtml(item.id)}')"
-                      class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs transition cursor-pointer"
+                      onclick="switchTab('followup')"
+                      class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 transition cursor-pointer"
                     >
-                      <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-                        <path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.763.461 3.484 1.336 5.004L2 22l5.148-1.352a9.923 9.923 0 004.883 1.277h.004c5.516 0 9.969-4.453 9.969-9.969 0-2.664-1.039-5.168-2.922-7.051A9.912 9.912 0 0012.031 2z"/>
-                      </svg>
-                      <span>Kirim WA</span>
+                      <span>Proses Follow Up</span>
                     </button>
-                  </div>
+                  `
+                      : ''
+                  }
                 </div>
               </div>
             `;
@@ -2374,6 +2465,28 @@ function doPost(e) {
       document.getElementById('pageIndicator').textContent = `Hal ${currentPage} / ${totalPages}`;
       document.getElementById('prevPageBtn').disabled = currentPage <= 1;
       document.getElementById('nextPageBtn').disabled = currentPage >= totalPages;
+    }
+
+    function renderAll() {
+      updateConnectionBadge();
+      updateAdminGateUI();
+      renderDashboardKPIs();
+      renderBreakdownBars(
+        'kategoriStatsContainer',
+        KATEGORI_LIST,
+        (item, label) => String(item.kategori || '').toLowerCase() === String(label).toLowerCase(),
+        'bg-indigo-600'
+      );
+      renderBreakdownBars(
+        'deptStatsContainer',
+        DEPT_LIST,
+        (item, label) => String(item.tujuan || '').toUpperCase() === String(label).toUpperCase(),
+        'bg-emerald-600'
+      );
+      renderRecordsList();
+      renderPublicMasterTokoList();
+      renderMasterTokoList();
+      renderAdminTemuanList();
     }
 
     // =========================================================================
@@ -2674,8 +2787,12 @@ function doPost(e) {
 
       editTemuanFotoBase64 = '';
       document.getElementById('editFotoTemuanInput').value = '';
-      document.getElementById('editFotoTemuanPreview').src =
-        item.foto_preview || item.foto_url || 'https://placehold.co/400x300?text=No+Foto';
+      const previewEl = document.getElementById('editFotoTemuanPreview');
+      const normalizedEditImg = normalizePhotoUrl(item.foto_url, item.foto_preview, 'Foto ' + item.kdtk);
+      previewEl.dataset.rawSrc = item.foto_url || '';
+      previewEl.dataset.fallbackStep = '0';
+      previewEl.onerror = () => handlePhotoLoadError(previewEl, item.foto_url || '', 'Foto Temuan');
+      previewEl.src = normalizedEditImg;
 
       handleEditTemuanStoreChange();
       document.getElementById('editTemuanModal').classList.remove('hidden');
@@ -2784,8 +2901,13 @@ function doPost(e) {
     // =========================================================================
     // IMAGE LIGHTBOX MODAL
     // =========================================================================
-    function openImageModal(src, title) {
-      document.getElementById('imageModalSrc').src = src;
+    function openImageModal(src, title, rawUrl = '') {
+      const imgEl = document.getElementById('imageModalSrc');
+      const resolvedSrc = normalizePhotoUrl(rawUrl || src, src, title || 'Foto Bukti');
+      imgEl.dataset.rawSrc = rawUrl || src || '';
+      imgEl.dataset.fallbackStep = '0';
+      imgEl.onerror = () => handlePhotoLoadError(imgEl, rawUrl || src || '', title || 'Foto Bukti');
+      imgEl.src = resolvedSrc;
       document.getElementById('imageModalTitle').textContent = title || 'Foto Bukti';
       document.getElementById('imageModal').classList.remove('hidden');
     }
@@ -2949,6 +3071,9 @@ function doPost(e) {
     // INITIALIZATION
     // =========================================================================
     window.addEventListener('DOMContentLoaded', () => {
+      if (!localStorage.getItem(STORAGE_KEYS.GAS_URL) && DEFAULT_GAS_URL) {
+        localStorage.setItem(STORAGE_KEYS.GAS_URL, DEFAULT_GAS_URL);
+      }
       renderAll();
       if (getGasUrl()) {
         syncAllData(false);
