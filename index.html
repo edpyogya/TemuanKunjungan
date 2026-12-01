@@ -659,7 +659,8 @@
      * KONFIGURASI & STATE APLIKASI
      * ============================================================================
      */
-    const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz-DEFAULT-PLACEHOLDER/exec';
+    const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyIWS2J10bCLjkZ8qm5Z2nmssk9cvTK-QlYoAg4t9Kw7YeMXTewqTbj6icUW6UxwCFn/exec';
+    const LOCKED_SCRIPT_URL = DEFAULT_SCRIPT_URL;
     const STORAGE_KEYS = {
       SCRIPT_URL: 'tf_gas_script_url_v1',
       CACHE_DATA: 'tf_cache_data_v1',
@@ -737,10 +738,9 @@
      */
     function initApp() {
       try {
-        const savedUrl = localStorage.getItem(STORAGE_KEYS.SCRIPT_URL);
-        if (savedUrl && savedUrl.trim()) {
-          appState.scriptUrl = savedUrl.trim();
-        }
+        // Selalu paksa & kunci URL GAS sesuai endpoint yang ditentukan tanpa setting manual
+        appState.scriptUrl = LOCKED_SCRIPT_URL;
+        localStorage.setItem(STORAGE_KEYS.SCRIPT_URL, LOCKED_SCRIPT_URL);
 
         const cachedRaw = localStorage.getItem(STORAGE_KEYS.CACHE_DATA);
         if (cachedRaw) {
@@ -754,10 +754,6 @@
           if (Array.isArray(cached.passwords) && cached.passwords.length > 0) {
             appState.passwords = cached.passwords;
           }
-          if (cached.scriptUrl && cached.scriptUrl.trim()) {
-            appState.scriptUrl = cached.scriptUrl.trim();
-            localStorage.setItem(STORAGE_KEYS.SCRIPT_URL, appState.scriptUrl);
-          }
           if (cached.lastSync) {
             appState.lastSync = cached.lastSync;
           }
@@ -770,7 +766,8 @@
 
       const scriptInput = document.getElementById('scriptUrlInput');
       if (scriptInput) {
-        scriptInput.value = appState.scriptUrl;
+        scriptInput.value = LOCKED_SCRIPT_URL;
+        scriptInput.readOnly = true;
       }
 
       updateAdminViewState();
@@ -789,9 +786,10 @@
 
     function saveCacheToLocal() {
       try {
-        localStorage.setItem(STORAGE_KEYS.SCRIPT_URL, appState.scriptUrl);
+        appState.scriptUrl = LOCKED_SCRIPT_URL;
+        localStorage.setItem(STORAGE_KEYS.SCRIPT_URL, LOCKED_SCRIPT_URL);
         localStorage.setItem(STORAGE_KEYS.CACHE_DATA, JSON.stringify({
-          scriptUrl: appState.scriptUrl,
+          scriptUrl: LOCKED_SCRIPT_URL,
           masterToko: appState.masterToko,
           temuanList: appState.temuanList,
           passwords: appState.passwords,
@@ -842,62 +840,137 @@
         throw new Error('URL Google Apps Script belum dikonfigurasi.');
       }
 
-      let response;
       if (method === 'GET') {
-        const params = new URLSearchParams({ action: payload.action || 'getAllData' });
+        const action = payload.action || 'getAllData';
+        const params = new URLSearchParams({ action });
         const fullUrl = `${appState.scriptUrl}?${params.toString()}`;
-        response = await fetch(fullUrl, { method: 'GET', mode: 'cors' });
-      } else {
-        // Menggunakan text/plain untuk menghindari preflight CORS issue pada Google Apps Script Web App
-        response = await fetch(appState.scriptUrl, {
-          method: 'POST',
-          mode: 'cors',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(payload)
-        });
+
+        try {
+          const response = await fetch(fullUrl, {
+            method: 'GET',
+            mode: 'cors',
+            redirect: 'follow'
+          });
+          if (!response.ok) {
+            throw new Error(`HTTP error ${response.status}`);
+          }
+          const data = await response.json();
+          if (data && data.success === false) {
+            throw new Error(data.message || 'Respons GAS gagal.');
+          }
+          return data;
+        } catch (fetchErr) {
+          // Fallback JSONP jika akses fetch CORS terblokir oleh browser/iframe atau deploy GAS
+          return await callGasJsonp(action);
+        }
       }
+
+      // Menggunakan text/plain untuk menghindari preflight CORS issue pada Google Apps Script Web App
+      const response = await fetch(appState.scriptUrl, {
+        method: 'POST',
+        mode: 'cors',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
 
       if (!response.ok) {
         throw new Error(`HTTP error ${response.status}`);
       }
 
-      const data = await response.json();
+      const rawText = await response.text();
+      let data;
+      try {
+        data = JSON.parse(rawText);
+      } catch (parseErr) {
+        throw new Error('Respons GAS bukan JSON valid. Periksa izin akses Web App (Anyone).');
+      }
+
       if (data && data.success === false) {
         throw new Error(data.message || 'Respons GAS gagal.');
       }
       return data;
     }
 
-    async function syncAllData(showToast = false) {
-      const icon = document.getElementById('syncIcon');
-      if (icon) icon.classList.add('animate-spin');
+    function callGasJsonp(action = 'getAllData') {
+      return new Promise((resolve, reject) => {
+        const callbackName = `tfGasCallback_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
+        const script = document.createElement('script');
+        const timeoutId = setTimeout(() => {
+          cleanup();
+          reject(new Error('Timeout koneksi ke Google Apps Script.'));
+        }, 12000);
+
+        function cleanup() {
+          clearTimeout(timeoutId);
+          if (script.parentNode) {
+            script.parentNode.removeChild(script);
+          }
+          try {
+            delete window[callbackName];
+          } catch (e) {
+            window[callbackName] = undefined;
+          }
+        }
+
+        window[callbackName] = (data) => {
+          cleanup();
+          if (!data) {
+            reject(new Error('Respons kosong dari GAS.'));
+            return;
+          }
+          if (data.success === false) {
+            reject(new Error(data.message || 'Respons GAS gagal.'));
+            return;
+          }
+          resolve(data);
+        };
+
+        script.onerror = () => {
+          cleanup();
+          reject(new Error('Gagal memuat skrip GAS. Pastikan deployment Web App aktif dan akses diatur ke Anyone.'));
+        };
+
+        const params = new URLSearchParams({
+          action,
+          callback: callbackName,
+          prefix: callbackName
+        });
+        script.src = `${appState.scriptUrl}?${params.toString()}`;
+        document.body.appendChild(script);
+      });
+    }
+
+    async function syncAllData(showNotification = false) {
+      const syncIcon = document.getElementById('syncIcon');
+      if (syncIcon) syncIcon.classList.add('animate-spin');
 
       try {
         if (!isConfiguredScriptUrl(appState.scriptUrl)) {
-          setConnectionStatus(false, 'Mode lokal (URL GAS default)');
-          if (showToast) {
-            showToast('Menggunakan data lokal. Atur URL GAS di menu Admin untuk sinkronisasi cloud.', 'info');
-          }
-          renderAllViews();
+          setConnectionStatus(false, 'URL GAS belum diatur');
           return;
         }
 
-        const res = await callGasApi({ action: 'getAllData' }, 'GET');
-        const payload = res.data || res;
+        const response = await callGasApi({ action: 'getAllData' }, 'GET');
+        const payload = response && response.data ? response.data : response;
 
-        if (Array.isArray(payload.masterToko)) {
+        if (payload && Array.isArray(payload.masterToko) && payload.masterToko.length > 0) {
           appState.masterToko = payload.masterToko.map(normalizeToko);
         }
-        if (Array.isArray(payload.temuanList)) {
-          appState.temuanList = payload.temuanList.map(normalizeTemuan);
+
+        const rawTemuan = Array.isArray(payload && payload.temuanList)
+          ? payload.temuanList
+          : (Array.isArray(payload && payload.temuan) ? payload.temuan : null);
+
+        if (rawTemuan) {
+          appState.temuanList = rawTemuan.map(normalizeTemuan);
         }
-        if (Array.isArray(payload.passwords) && payload.passwords.length > 0) {
-          appState.passwords = payload.passwords.map(normalizePassword);
-        }
-        if (payload.config && payload.config.scriptUrl && isConfiguredScriptUrl(payload.config.scriptUrl)) {
-          appState.scriptUrl = payload.config.scriptUrl.trim();
-          const scriptInput = document.getElementById('scriptUrlInput');
-          if (scriptInput) scriptInput.value = appState.scriptUrl;
+
+        if (payload && Array.isArray(payload.passwords) && payload.passwords.length > 0) {
+          appState.passwords = payload.passwords.map((p) => ({
+            username: String(p.username || '').trim(),
+            password: String(p.password || '').trim()
+          }));
         }
 
         appState.lastSync = formatNowDateTime();
@@ -905,35 +978,24 @@
         setConnectionStatus(true, 'Tersambung database');
         renderAllViews();
 
-        if (showToast) {
+        if (showNotification) {
           showToast('Data berhasil disinkronkan dari Google Sheets.', 'success');
         }
       } catch (err) {
         console.error('Sync gagal:', err);
-        setConnectionStatus(false, 'Offline / gagal sinkron');
-        renderAllViews();
-        if (showToast) {
-          showToast(`Gagal sinkronisasi: ${err.message}. Data lokal tetap aman.`, 'warning');
+        setConnectionStatus(false, 'Mode cache lokal');
+        if (showNotification) {
+          showToast(`Gagal sync: ${err.message}`, 'warning');
         }
       } finally {
-        if (icon) icon.classList.remove('animate-spin');
+        if (syncIcon) syncIcon.classList.remove('animate-spin');
       }
     }
 
     async function setupSpreadsheetSheets() {
       try {
-        if (!isConfiguredScriptUrl(appState.scriptUrl)) {
-          showToast('Masukkan URL Google Apps Script yang valid terlebih dahulu.', 'error');
-          return;
-        }
-        await callGasApi({
-          action: 'setupSheets',
-          sheets: ['temuan', 'mastertoko', 'password', 'config'],
-          seedMasterToko: appState.masterToko,
-          seedPasswords: appState.passwords,
-          scriptUrl: appState.scriptUrl
-        });
-        showToast('Sheet (temuan, mastertoko, password, config) berhasil diinisialisasi.', 'success');
+        await callGasApi({ action: 'setupSheets' }, 'POST');
+        showToast('Struktur sheet pada GAS berhasil diinisialisasi.', 'success');
         await syncAllData(false);
       } catch (err) {
         showToast(`Gagal inisialisasi sheet: ${err.message}`, 'error');
@@ -941,32 +1003,99 @@
     }
 
     async function saveScriptUrlFromAdmin() {
+      appState.scriptUrl = LOCKED_SCRIPT_URL;
       const input = document.getElementById('scriptUrlInput');
-      const newUrl = (input.value || '').trim();
-      if (!newUrl.startsWith('https://script.google.com/macros/s/')) {
-        showToast('Format URL Web App Google Apps Script tidak valid.', 'error');
-        return;
-      }
-
-      appState.scriptUrl = newUrl;
+      if (input) input.value = LOCKED_SCRIPT_URL;
       saveCacheToLocal();
-
-      try {
-        await callGasApi({
-          action: 'saveConfig',
-          scriptUrl: newUrl
-        });
-        showToast('URL GAS disimpan ke config & lokal.', 'success');
-      } catch (err) {
-        showToast('URL disimpan lokal. Gagal menulis ke sheet config: ' + err.message, 'warning');
-      }
-
-      await syncAllData(false);
+      await syncAllData(true);
     }
 
     /**
      * ============================================================================
-     * NORMALISASI & UTILITAS DATA
+     * NAVIGASI TAB & RENDER UTAMA
+     * ============================================================================
+     */
+    function switchTab(tabName) {
+      appState.activeTab = tabName;
+
+      const tabs = ['dashboard', 'input', 'followup', 'admin'];
+      tabs.forEach((t) => {
+        const section = document.getElementById(`view-${t}`);
+        if (section) {
+          section.classList.toggle('hidden', t !== tabName);
+        }
+      });
+
+      document.querySelectorAll('.nav-tab').forEach((btn) => {
+        const isActive = btn.getAttribute('data-tab') === tabName;
+        btn.className = isActive
+          ? 'nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer bg-indigo-600 text-white shadow-sm'
+          : 'nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200';
+      });
+
+      if (tabName === 'admin') {
+        updateAdminViewState();
+        if (appState.isAdminLoggedIn) {
+          renderAdminMasterToko();
+        }
+      } else if (tabName === 'followup') {
+        renderFollowUpList();
+      } else if (tabName === 'dashboard') {
+        renderDashboard();
+      }
+    }
+
+    function renderAllViews() {
+      updatePendingBadge();
+      renderDashboard();
+      renderFollowUpList();
+      if (appState.isAdminLoggedIn) {
+        renderAdminMasterToko();
+      }
+    }
+
+    function updatePendingBadge() {
+      const badge = document.getElementById('pendingBadge');
+      if (!badge) return;
+      const belumCount = appState.temuanList.filter((t) => t.statusFollowUp !== 'SUDAH').length;
+      badge.textContent = belumCount;
+    }
+
+    function getFilteredDashboardTemuan() {
+      const query = (document.getElementById('dashboardSearchInput')?.value || '').trim().toLowerCase();
+      const status = document.getElementById('dashboardStatusFilter')?.value || 'ALL';
+
+      return appState.temuanList.filter((item) => {
+        const matchesStatus =
+          status === 'ALL' ||
+          (status === 'SUDAH' && item.statusFollowUp === 'SUDAH') ||
+          (status === 'BELUM' && item.statusFollowUp !== 'SUDAH');
+
+        if (!matchesStatus) return false;
+        if (!query) return true;
+
+        const hay = [
+          item.id,
+          item.tanggal,
+          item.kdtk,
+          item.namaToko,
+          item.as,
+          item.am,
+          item.kategori,
+          item.tujuan,
+          item.detailTemuan,
+          item.keteranganFollowUp
+        ]
+          .join(' ')
+          .toLowerCase();
+
+        return hay.includes(query);
+      });
+    }
+
+    /**
+     * ============================================================================
+     * NORMALISASI DATA & HELPER UTILITAS
      * ============================================================================
      */
     function normalizeToko(row) {
@@ -979,58 +1108,50 @@
     }
 
     function normalizeTemuan(row) {
-      const statusRaw = String(row.statusFollowUp || row.status_follow_up || row.status || '').toUpperCase();
-      const hasFollowUpData = Boolean(
-        String(row.keteranganFollowUp || row.keterangan_follow_up || '').trim() ||
-        String(row.fotoFollowUp || row.foto_follow_up || '').trim() ||
-        statusRaw === 'SUDAH' ||
-        statusRaw === 'SUDAH FOLLOW UP'
-      );
+      const rawStatus = String(row.statusFollowUp || row.status_follow_up || row.status || 'BELUM').toUpperCase();
+      const isSudah = rawStatus === 'SUDAH' || rawStatus === 'SUDAH FOLLOW UP' || rawStatus === 'DONE';
 
       return {
-        id: String(row.id || row.ID || `TMN-${Date.now()}`).trim(),
-        tanggal: String(row.tanggal || row.TANGGAL || formatNowDateTime()).trim(),
+        id: String(row.id || row.ID || `TMN-${Date.now()}`),
+        tanggal: String(row.tanggal || row.tanggal_temuan || formatNowDateTime()),
         kdtk: String(row.kdtk || row.KDTK || '').trim(),
         namaToko: String(row.namaToko || row.nama_toko || '').trim(),
         as: String(row.as || row.AS || '').trim(),
         am: String(row.am || row.AM || '').trim(),
-        kategori: String(row.kategori || row.KATEGORI || 'Lain2').trim(),
-        tujuan: String(row.tujuan || row.TUJUAN || 'EDP').trim(),
-        detailTemuan: String(row.detailTemuan || row.detail_temuan || row.detail || '').trim(),
+        kategori: String(row.kategori || 'Lain2').trim(),
+        tujuan: String(row.tujuan || row.departemen || 'EDP').trim(),
+        detailTemuan: String(row.detailTemuan || row.detail_temuan || '').trim(),
         fotoTemuan: String(row.fotoTemuan || row.foto_temuan || '').trim(),
-        statusFollowUp: hasFollowUpData ? 'SUDAH' : 'BELUM',
+        statusFollowUp: isSudah ? 'SUDAH' : 'BELUM',
         keteranganFollowUp: String(row.keteranganFollowUp || row.keterangan_follow_up || '').trim(),
         tanggalFollowUp: String(row.tanggalFollowUp || row.tanggal_follow_up || '').trim(),
         fotoFollowUp: String(row.fotoFollowUp || row.foto_follow_up || '').trim()
       };
     }
 
-    function normalizePassword(row) {
-      return {
-        username: String(row.username || row.USERNAME || row.user || '').trim(),
-        password: String(row.password || row.PASSWORD || row.pass || '').trim()
-      };
-    }
-
-    function formatNowDateTime() {
-      const d = new Date();
-      const pad = (n) => String(n).padStart(2, '0');
-      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-    }
-
-    function formatTodayDate() {
-      const d = new Date();
-      const pad = (n) => String(n).padStart(2, '0');
-      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-    }
-
-    function escapeHtml(str) {
-      return String(str || '')
+    function escapeHtml(value) {
+      return String(value ?? '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
+    }
+
+    function formatTodayDate() {
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function formatNowDateTime() {
+      const now = new Date();
+      const dateStr = formatTodayDate();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const min = String(now.getMinutes()).padStart(2, '0');
+      return `${dateStr} ${hh}:${min}`;
     }
 
     function showToast(message, type = 'info') {
@@ -1045,91 +1166,15 @@
       };
 
       const toast = document.createElement('div');
-      toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-semibold transition-all ${styles[type] || styles.info}`;
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-semibold transition-all duration-300 ${styles[type] || styles.info}`;
       toast.textContent = message;
+
       container.appendChild(toast);
 
       setTimeout(() => {
-        toast.style.opacity = '0';
-        toast.style.transform = 'translateY(-6px)';
-        setTimeout(() => toast.remove(), 250);
+        toast.classList.add('opacity-0', 'translate-y-1');
+        setTimeout(() => toast.remove(), 300);
       }, 3500);
-    }
-
-    /**
-     * ============================================================================
-     * NAVIGASI TAB
-     * ============================================================================
-     */
-    function switchTab(tabName) {
-      appState.activeTab = tabName;
-      const views = ['dashboard', 'input', 'followup', 'admin'];
-      views.forEach((v) => {
-        const el = document.getElementById(`view-${v}`);
-        if (el) el.classList.toggle('hidden', v !== tabName);
-      });
-
-      document.querySelectorAll('.nav-tab').forEach((btn) => {
-        const isActive = btn.dataset.tab === tabName;
-        btn.className = isActive
-          ? 'nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer bg-indigo-600 text-white shadow-sm'
-          : 'nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200';
-      });
-
-      if (tabName === 'dashboard') renderDashboard();
-      if (tabName === 'followup') renderFollowUpList();
-      if (tabName === 'admin') {
-        updateAdminViewState();
-        renderAdminMasterToko();
-      }
-    }
-
-    function renderAllViews() {
-      renderDashboard();
-      renderFollowUpList();
-      renderAdminMasterToko();
-      updatePendingBadge();
-    }
-
-    function updatePendingBadge() {
-      const pendingCount = appState.temuanList.filter((t) => t.statusFollowUp !== 'SUDAH').length;
-      const badge = document.getElementById('pendingBadge');
-      if (badge) badge.textContent = pendingCount;
-    }
-
-    /**
-     * ============================================================================
-     * DASHBOARD, KPI, BREAKDOWN & PAGINASI (5 ITEM PER HALAMAN)
-     * ============================================================================
-     */
-    function getFilteredDashboardTemuan() {
-      const query = (document.getElementById('dashboardSearchInput')?.value || '').trim().toLowerCase();
-      const statusFilter = document.getElementById('dashboardStatusFilter')?.value || 'ALL';
-
-      return appState.temuanList.filter((item) => {
-        const matchesStatus =
-          statusFilter === 'ALL' ||
-          (statusFilter === 'SUDAH' && item.statusFollowUp === 'SUDAH') ||
-          (statusFilter === 'BELUM' && item.statusFollowUp !== 'SUDAH');
-
-        if (!matchesStatus) return false;
-        if (!query) return true;
-
-        const haystack = [
-          item.kdtk,
-          item.namaToko,
-          item.as,
-          item.am,
-          item.kategori,
-          item.tujuan,
-          item.detailTemuan,
-          item.keteranganFollowUp
-        ]
-          .join(' ')
-          .toLowerCase();
-
-        return haystack.includes(query);
-      });
     }
 
     function handleDashboardFilterChange() {
