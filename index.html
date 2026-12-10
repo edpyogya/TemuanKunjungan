@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>TEMUAN DAN FOLLOW UP</title>
 
   <!-- Tailwind CSS -->
@@ -50,12 +50,13 @@
       background-image: radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.06) 0px, transparent 50%),
                         radial-gradient(at 100% 0%, rgba(16, 185, 129, 0.05) 0px, transparent 50%);
       color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
     }
 
     /* Custom subtle scrollbar */
     ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
+      width: 5px;
+      height: 5px;
     }
     ::-webkit-scrollbar-track {
       background: #f1f5f9;
@@ -66,6 +67,15 @@
     }
     ::-webkit-scrollbar-thumb:hover {
       background: #94a3b8;
+    }
+
+    /* Better touch targets on mobile */
+    @media (max-width: 640px) {
+      .nav-tab {
+        min-height: 42px;
+        padding-left: 14px !important;
+        padding-right: 14px !important;
+      }
     }
 
     @media print {
@@ -81,12 +91,12 @@
   <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-3 sm:px-0"></div>
 
   <!-- Top Navigation Header (Glassmorphism) -->
-  <header class="bg-white/85 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-30 shadow-xs">
+  <header class="bg-white/90 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-30 shadow-sm">
     <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-      <div class="flex flex-wrap items-center justify-between gap-3 py-3.5">
+      <div class="flex flex-wrap items-center justify-between gap-3 py-3">
         <!-- Brand Title -->
-        <div class="flex items-center gap-3.5">
-          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-md shadow-indigo-500/20 shrink-0">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-md shadow-indigo-500/20 shrink-0">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
             </svg>
@@ -111,7 +121,7 @@
             id="authBtn"
             type="button"
             onclick="handleAuthButton()"
-            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-900 hover:bg-slate-800 text-white shadow-xs transition cursor-pointer"
+            class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-900 hover:bg-slate-800 text-white shadow-xs transition active:scale-95"
           >
             <svg class="w-4 h-4 text-slate-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
@@ -121,21 +131,21 @@
         </div>
       </div>
 
-      <!-- Navigation Tabs -->
-      <nav class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-3 pt-1 -mx-1 px-1" aria-label="Menu Navigasi">
+      <!-- Navigation Tabs - Mobile friendly -->
+      <nav class="flex items-center gap-1.5 overflow-x-auto pb-3 pt-1 -mx-1 px-1 scrollbar-hide" aria-label="Menu Navigasi">
         <button
           type="button"
           data-tab="dashboard"
           onclick="switchTab('dashboard')"
-          class="nav-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer bg-indigo-600 text-white shadow-sm shadow-indigo-500/20"
+          class="nav-tab px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition active:scale-95 bg-indigo-600 text-white shadow-sm shadow-indigo-500/20"
         >
-          Dashboard & Daftar
+          Dashboard
         </button>
         <button
           type="button"
           data-tab="input"
           onclick="switchTab('input')"
-          class="nav-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer text-slate-600 hover:bg-slate-100"
+          class="nav-tab px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition active:scale-95 text-slate-600 hover:bg-slate-100"
         >
           Input Temuan
         </button>
@@ -143,16 +153,16 @@
           type="button"
           data-tab="followup"
           onclick="switchTab('followup')"
-          class="nav-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer text-slate-600 hover:bg-slate-100 flex items-center gap-1.5"
+          class="nav-tab px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition active:scale-95 text-slate-600 hover:bg-slate-100 flex items-center gap-1.5"
         >
-          <span>Follow Up Temuan</span>
+          <span>Follow Up</span>
           <span id="pendingFollowupBadge" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-rose-100 text-rose-700">0</span>
         </button>
         <button
           type="button"
           data-tab="mastertoko"
           onclick="switchTab('mastertoko')"
-          class="nav-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer text-slate-600 hover:bg-slate-100"
+          class="nav-tab px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition active:scale-95 text-slate-600 hover:bg-slate-100"
         >
           Master Toko
         </button>
@@ -160,7 +170,7 @@
           type="button"
           data-tab="admin"
           onclick="switchTab('admin')"
-          class="nav-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer text-slate-600 hover:bg-slate-100 flex items-center gap-1.5"
+          class="nav-tab px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition active:scale-95 text-slate-600 hover:bg-slate-100 flex items-center gap-1.5"
         >
           <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
@@ -172,143 +182,141 @@
   </header>
 
   <!-- Main Content -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-6 space-y-6">
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-6 space-y-5 sm:space-y-6">
 
     <!-- ==================== TAB 1: DASHBOARD & DAFTAR ==================== -->
-    <section id="tab-dashboard" class="space-y-6">
+    <section id="tab-dashboard" class="space-y-5 sm:space-y-6">
       <!-- Top KPI Cards -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <!-- Jumlah Temuan -->
-        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs hover:shadow-md transition-shadow relative overflow-hidden">
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs relative overflow-hidden">
           <div class="absolute top-0 left-0 w-1 h-full bg-indigo-500"></div>
           <div class="flex items-center justify-between">
             <span class="text-xs sm:text-sm font-semibold text-slate-500">Jumlah Temuan</span>
-            <span class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-sm">Σ</span>
+            <span class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-sm">Σ</span>
           </div>
-          <p id="kpiTotalTemuan" class="mt-2.5 text-2xl sm:text-3xl font-extrabold text-slate-900">0</p>
-          <p class="mt-1 text-xs text-slate-400">Total laporan masuk</p>
+          <p id="kpiTotalTemuan" class="mt-2 text-2xl sm:text-3xl font-extrabold text-slate-900">0</p>
+          <p class="mt-1 text-[11px] sm:text-xs text-slate-400">Total laporan masuk</p>
         </div>
 
         <!-- Sudah Di-Follow Up -->
-        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs hover:shadow-md transition-shadow relative overflow-hidden">
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs relative overflow-hidden">
           <div class="absolute top-0 left-0 w-1 h-full bg-emerald-500"></div>
           <div class="flex items-center justify-between">
             <span class="text-xs sm:text-sm font-semibold text-slate-500">Sudah Follow Up</span>
-            <span class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <span class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
               </svg>
             </span>
           </div>
-          <p id="kpiSudahFollowup" class="mt-2.5 text-2xl sm:text-3xl font-extrabold text-emerald-600">0</p>
-          <p id="kpiPersenFollowup" class="mt-1 text-xs text-slate-400">0% terselesaikan</p>
+          <p id="kpiSudahFollowup" class="mt-2 text-2xl sm:text-3xl font-extrabold text-emerald-600">0</p>
+          <p id="kpiPersenFollowup" class="mt-1 text-[11px] sm:text-xs text-slate-400">0% terselesaikan</p>
         </div>
 
         <!-- Belum Di-Follow Up -->
-        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs hover:shadow-md transition-shadow relative overflow-hidden">
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs relative overflow-hidden">
           <div class="absolute top-0 left-0 w-1 h-full bg-rose-500"></div>
           <div class="flex items-center justify-between">
             <span class="text-xs sm:text-sm font-semibold text-slate-500">Belum Follow Up</span>
-            <span class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+            <span class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
             </span>
           </div>
-          <p id="kpiBelumFollowup" class="mt-2.5 text-2xl sm:text-3xl font-extrabold text-rose-600">0</p>
-          <p class="mt-1 text-xs text-slate-400">Menunggu tindakan lanjut</p>
+          <p id="kpiBelumFollowup" class="mt-2 text-2xl sm:text-3xl font-extrabold text-rose-600">0</p>
+          <p class="mt-1 text-[11px] sm:text-xs text-slate-400">Menunggu tindakan</p>
         </div>
 
         <!-- Total Master Toko -->
-        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs hover:shadow-md transition-shadow relative overflow-hidden">
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs relative overflow-hidden">
           <div class="absolute top-0 left-0 w-1 h-full bg-amber-500"></div>
           <div class="flex items-center justify-between">
             <span class="text-xs sm:text-sm font-semibold text-slate-500">Master Toko</span>
-            <span class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+            <span class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
               </svg>
             </span>
           </div>
-          <p id="kpiTotalToko" class="mt-2.5 text-2xl sm:text-3xl font-extrabold text-slate-900">0</p>
-          <p class="mt-1 text-xs text-slate-400">Toko terdaftar di mastertoko</p>
+          <p id="kpiTotalToko" class="mt-2 text-2xl sm:text-3xl font-extrabold text-slate-900">0</p>
+          <p class="mt-1 text-[11px] sm:text-xs text-slate-400">Toko terdaftar</p>
         </div>
       </div>
 
-      <!-- Breakdown Grid: Jumlah Temuan per Kategori & Jumlah Temuan per Departemen -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+      <!-- Breakdown Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
         <!-- Per Kategori -->
-        <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-xs">
-          <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
-            <div>
-              <h2 class="text-base font-bold text-slate-900">Jumlah Temuan per Kategori</h2>
-              <p class="text-xs text-slate-500 mt-0.5">Distribusi berdasarkan kategori perangkat/temuan</p>
-            </div>
+        <div class="bg-white rounded-2xl p-4 sm:p-6 border border-slate-200/80 shadow-xs">
+          <div class="mb-4 pb-3 border-b border-slate-100">
+            <h2 class="text-sm sm:text-base font-bold text-slate-900">Jumlah Temuan per Kategori</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Distribusi berdasarkan kategori</p>
           </div>
           <div id="kategoriStatsContainer" class="space-y-3.5"></div>
         </div>
 
         <!-- Per Departemen -->
-        <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-xs">
-          <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
-            <div>
-              <h2 class="text-base font-bold text-slate-900">Jumlah Temuan per Departemen</h2>
-              <p class="text-xs text-slate-500 mt-0.5">Distribusi tujuan penyelesaian (EDP, GA, DEV, PROJECT, FRC, ACL, AREA)</p>
-            </div>
+        <div class="bg-white rounded-2xl p-4 sm:p-6 border border-slate-200/80 shadow-xs">
+          <div class="mb-4 pb-3 border-b border-slate-100">
+            <h2 class="text-sm sm:text-base font-bold text-slate-900">Jumlah Temuan per Departemen</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Distribusi tujuan penyelesaian</p>
           </div>
           <div id="deptStatsContainer" class="space-y-3.5"></div>
         </div>
       </div>
 
-      <!-- Daftar Temuan & Follow Up (Paginated 10 items per page + Search/Filter + Export) -->
+      <!-- Daftar Temuan & Follow Up -->
       <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
-        <div class="p-4 sm:p-6 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 bg-slate-50/40">
+        <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-col gap-4 bg-slate-50/40">
           <div>
             <h2 class="text-base sm:text-lg font-bold text-slate-900">Daftar Temuan & Follow Up</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Menampilkan 10 item per halaman • Dilengkapi kirim ulang WA & Export Excel/PDF</p>
+            <p class="text-xs text-slate-500 mt-0.5">10 item per halaman • Kirim WA & Export</p>
           </div>
 
           <!-- Filter & Export Actions -->
-          <div class="flex flex-wrap items-center gap-2">
+          <div class="flex flex-col sm:flex-row gap-2">
             <input
               id="searchListInput"
               type="text"
               oninput="onFilterChanged()"
-              placeholder="Cari KDTK, toko, kategori, tujuan..."
-              class="px-3.5 py-2 text-xs sm:text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 w-full sm:w-56"
+              placeholder="Cari KDTK, toko, kategori..."
+              class="flex-1 px-4 py-2.5 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
 
-            <select
-              id="filterStatusSelect"
-              onchange="onFilterChanged()"
-              class="px-3.5 py-2 text-xs sm:text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
-            >
-              <option value="ALL">Semua Status</option>
-              <option value="BELUM">Belum Follow Up</option>
-              <option value="SUDAH">Sudah Follow Up</option>
-            </select>
+            <div class="flex gap-2">
+              <select
+                id="filterStatusSelect"
+                onchange="onFilterChanged()"
+                class="flex-1 sm:flex-none px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              >
+                <option value="ALL">Semua Status</option>
+                <option value="BELUM">Belum Follow Up</option>
+                <option value="SUDAH">Sudah Follow Up</option>
+              </select>
 
-            <button
-              type="button"
-              onclick="exportToExcel()"
-              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition cursor-pointer"
-            >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-              </svg>
-              <span>Excel</span>
-            </button>
+              <button
+                type="button"
+                onclick="exportToExcel()"
+                class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white active:scale-95 transition"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+                <span class="hidden xs:inline">Excel</span>
+              </button>
 
-            <button
-              type="button"
-              onclick="exportToPDF()"
-              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-xs transition cursor-pointer"
-            >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
-              </svg>
-              <span>PDF</span>
-            </button>
+              <button
+                type="button"
+                onclick="exportToPDF()"
+                class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white active:scale-95 transition"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                </svg>
+                <span class="hidden xs:inline">PDF</span>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -323,16 +331,16 @@
               id="prevPageBtn"
               type="button"
               onclick="changePage(-1)"
-              class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
+              class="px-4 py-2 rounded-xl text-sm font-semibold border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed active:scale-95 transition"
             >
               Sebelumnya
             </button>
-            <span id="pageIndicator" class="px-3 py-1.5 text-xs sm:text-sm font-bold text-slate-700">Hal 1 / 1</span>
+            <span id="pageIndicator" class="px-3 py-2 text-sm font-bold text-slate-700">Hal 1 / 1</span>
             <button
               id="nextPageBtn"
               type="button"
               onclick="changePage(1)"
-              class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
+              class="px-4 py-2 rounded-xl text-sm font-semibold border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed active:scale-95 transition"
             >
               Berikutnya
             </button>
@@ -343,11 +351,11 @@
 
     <!-- ==================== TAB 2: INPUT TEMUAN ==================== -->
     <section id="tab-input" class="hidden max-w-3xl mx-auto">
-      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 sm:p-8">
-        <div class="border-b border-slate-100 pb-4 mb-6">
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 sm:p-7">
+        <div class="border-b border-slate-100 pb-4 mb-5">
           <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Form Input Temuan</h2>
           <p class="text-xs sm:text-sm text-slate-500 mt-1">
-            Ketik KDTK atau Nama Toko untuk mengisi Nama Toko, AS, dan AM secara otomatis.
+            Ketik KDTK atau Nama Toko untuk mengisi data otomatis.
           </p>
         </div>
 
@@ -364,8 +372,8 @@
               required
               oninput="handleStoreSearchInput()"
               onfocus="handleStoreSearchInput()"
-              placeholder="Ketik KDTK (contoh: T001) atau Nama Toko (contoh: Sudirman)..."
-              class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              placeholder="Ketik KDTK atau Nama Toko..."
+              class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
             <input id="selectedKdtk" type="hidden" required />
 
@@ -375,53 +383,53 @@
               class="hidden absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl z-20 max-h-60 overflow-y-auto divide-y divide-slate-100"
             ></div>
             <p id="storeMatchStatus" class="mt-1.5 text-xs text-slate-500">
-              Pilih toko dari daftar hasil ketikan agar data toko tervalidasi.
+              Pilih toko dari daftar agar data tervalidasi.
             </p>
           </div>
 
           <!-- 2, 3, 4. Auto-filled Store Details -->
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-200/80">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200/80">
             <div>
               <label for="autoNamaToko" class="block text-xs font-semibold text-slate-600 mb-1">
-                2. Nama Toko (Otomatis)
+                2. Nama Toko
               </label>
               <input
                 id="autoNamaToko"
                 type="text"
                 readonly
-                placeholder="Terisi otomatis"
-                class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-sm font-medium text-slate-800"
+                placeholder="Otomatis"
+                class="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-sm font-medium text-slate-800"
               />
             </div>
 
             <div>
               <label for="autoAS" class="block text-xs font-semibold text-slate-600 mb-1">
-                3. AS (Otomatis)
+                3. AS
               </label>
               <input
                 id="autoAS"
                 type="text"
                 readonly
-                placeholder="Terisi otomatis"
-                class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-sm font-medium text-slate-800"
+                placeholder="Otomatis"
+                class="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-sm font-medium text-slate-800"
               />
             </div>
 
             <div>
               <label for="autoAM" class="block text-xs font-semibold text-slate-600 mb-1">
-                4. AM (Otomatis)
+                4. AM
               </label>
               <input
                 id="autoAM"
                 type="text"
                 readonly
-                placeholder="Terisi otomatis"
-                class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-sm font-medium text-slate-800"
+                placeholder="Otomatis"
+                class="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-sm font-medium text-slate-800"
               />
             </div>
           </div>
 
-          <!-- 5 & 6. Kategori Temuan & Tujuan Departemen -->
+          <!-- 5 & 6. Kategori & Tujuan -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label for="kategoriTemuan" class="block text-sm font-semibold text-slate-800 mb-1.5">
@@ -430,7 +438,7 @@
               <select
                 id="kategoriTemuan"
                 required
-                class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
               >
                 <option value="">-- Pilih Kategori --</option>
                 <option value="SARANA TOKO">SARANA TOKO</option>
@@ -449,9 +457,9 @@
               <select
                 id="tujuanDept"
                 required
-                class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
               >
-                <option value="">-- Pilih Departemen Tujuan --</option>
+                <option value="">-- Pilih Departemen --</option>
                 <option value="EDP">EDP</option>
                 <option value="GA">GA</option>
                 <option value="DEV">DEV</option>
@@ -476,45 +484,45 @@
               rows="4"
               required
               placeholder="Jelaskan detail temuan di toko secara jelas..."
-              class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
             ></textarea>
           </div>
 
-          <!-- 8. Kirim Foto (Wajib) -->
+          <!-- 8. Kirim Foto (Wajib) - Bisa Galeri atau Kamera -->
           <div>
             <label for="fotoTemuanInput" class="block text-sm font-semibold text-slate-800 mb-1.5">
-              8. Kirim Foto Temuan <span class="text-rose-500">* (Wajib)</span>
+              8. Foto Temuan <span class="text-rose-500">* (Wajib)</span>
             </label>
+            <p class="text-xs text-slate-500 mb-2">Pilih dari <strong>Galeri</strong> atau ambil dari <strong>Kamera</strong></p>
             <div class="border-2 border-dashed border-slate-300 hover:border-indigo-400 rounded-2xl p-4 transition bg-slate-50/70">
               <input
                 id="fotoTemuanInput"
                 type="file"
                 accept="image/*"
-                capture="environment"
                 required
                 onchange="handleFotoTemuanChange(event)"
-                class="block w-full text-xs sm:text-sm text-slate-600 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer"
+                class="block w-full text-sm text-slate-600 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100"
               />
               <div id="fotoTemuanPreviewBox" class="hidden mt-4">
-                <p class="text-xs font-medium text-slate-600 mb-2">Pratinjau Foto Temuan:</p>
-                <img id="fotoTemuanPreviewImg" src="" alt="Preview Temuan" class="max-h-56 rounded-xl border border-slate-200 object-contain bg-white" />
+                <p class="text-xs font-medium text-slate-600 mb-2">Pratinjau Foto:</p>
+                <img id="fotoTemuanPreviewImg" src="" alt="Preview Temuan" class="max-h-52 w-full rounded-xl border border-slate-200 object-contain bg-white" />
               </div>
             </div>
           </div>
 
           <!-- Submit Button -->
-          <div class="pt-3 flex items-center justify-end gap-3 border-t border-slate-100">
+          <div class="pt-4 flex items-center justify-end gap-3 border-t border-slate-100">
             <button
               type="button"
               onclick="resetTemuanForm()"
-              class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer"
+              class="px-5 py-3 rounded-xl text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 active:scale-95 transition"
             >
               Reset
             </button>
             <button
               id="submitTemuanBtn"
               type="submit"
-              class="px-6 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm shadow-indigo-500/20 transition cursor-pointer"
+              class="px-6 py-3 rounded-xl text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm shadow-indigo-500/20 active:scale-95 transition"
             >
               Kirim Temuan
             </button>
@@ -524,12 +532,12 @@
     </section>
 
     <!-- ==================== TAB 3: FOLLOW UP TEMUAN ==================== -->
-    <section id="tab-followup" class="hidden space-y-5">
-      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <section id="tab-followup" class="hidden space-y-4 sm:space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 sm:p-5 flex flex-col gap-3">
         <div>
-          <h2 class="text-lg font-bold text-slate-900">Daftar Toko Yang Akan Di-Follow Up</h2>
-          <p class="text-xs sm:text-sm text-slate-500">
-            Isi tanggal follow up, keterangan hasil tindak lanjut, dan unggah foto hasil follow up (wajib).
+          <h2 class="text-base sm:text-lg font-bold text-slate-900">Daftar Toko Yang Akan Di-Follow Up</h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+            Isi tanggal, keterangan, dan unggah foto hasil follow up (wajib).
           </p>
         </div>
         <input
@@ -537,13 +545,13 @@
           type="text"
           oninput="onFollowupFilterChanged()"
           placeholder="Cari toko / KDTK..."
-          class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 w-full sm:w-64"
+          class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
         />
       </div>
 
-      <div id="followupListContainer" class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5"></div>
+      <div id="followupListContainer" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
 
-      <!-- Follow Up Pagination Footer (Maks 10 item per halaman) -->
+      <!-- Follow Up Pagination -->
       <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
         <p id="followupPaginationInfo" class="text-xs text-slate-600 font-medium">Menampilkan 0 dari 0 data</p>
         <div class="flex items-center gap-2">
@@ -551,16 +559,16 @@
             id="followupPrevPageBtn"
             type="button"
             onclick="changeFollowupPage(-1)"
-            class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
+            class="px-4 py-2 rounded-xl text-sm font-semibold border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed active:scale-95 transition"
           >
             Sebelumnya
           </button>
-          <span id="followupPageIndicator" class="px-3 py-1.5 text-xs sm:text-sm font-bold text-slate-700">Hal 1 / 1</span>
+          <span id="followupPageIndicator" class="px-3 py-2 text-sm font-bold text-slate-700">Hal 1 / 1</span>
           <button
             id="followupNextPageBtn"
             type="button"
             onclick="changeFollowupPage(1)"
-            class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
+            class="px-4 py-2 rounded-xl text-sm font-semibold border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed active:scale-95 transition"
           >
             Berikutnya
           </button>
@@ -569,26 +577,26 @@
     </section>
 
     <!-- ==================== TAB MASTER TOKO ==================== -->
-    <section id="tab-mastertoko" class="hidden space-y-6">
-      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <section id="tab-mastertoko" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 sm:p-5 flex flex-col gap-3">
         <div>
-          <h2 class="text-lg font-bold text-slate-900">Halaman Master Toko</h2>
-          <p class="text-xs sm:text-sm text-slate-500">
-            Lihat daftar <code class="font-semibold">mastertoko</code> (KDTK, Nama Toko, AS, AM). Tambah/Edit toko dilakukan melalui halaman Admin.
+          <h2 class="text-base sm:text-lg font-bold text-slate-900">Halaman Master Toko</h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+            Lihat daftar mastertoko. Tambah/Edit dilakukan di halaman Admin.
           </p>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="flex flex-col sm:flex-row gap-2">
           <input
             id="publicMasterTokoSearch"
             type="text"
             oninput="renderPublicMasterTokoList()"
             placeholder="Cari KDTK, toko, AS, AM..."
-            class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 w-full sm:w-60"
+            class="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
           />
           <button
             type="button"
             onclick="switchTab('admin')"
-            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs transition cursor-pointer"
+            class="px-5 py-2.5 rounded-xl text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white active:scale-95 transition"
           >
             Kelola di Admin
           </button>
@@ -600,8 +608,8 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 4: HALAMAN ADMIN (MASTER TOKO BERPASSWORD) ==================== -->
-    <section id="tab-admin" class="hidden space-y-6">
+    <!-- ==================== TAB 4: HALAMAN ADMIN ==================== -->
+    <section id="tab-admin" class="hidden space-y-5">
       <!-- Locked State -->
       <div id="adminLockedPanel" class="hidden bg-white rounded-2xl border border-slate-200/80 shadow-xs p-8 text-center max-w-xl mx-auto space-y-4">
         <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center mx-auto">
@@ -611,37 +619,36 @@
         </div>
         <div>
           <h2 class="text-lg font-extrabold text-slate-900">Halaman Admin Terkunci</h2>
-          <p class="text-xs sm:text-sm text-slate-500 mt-1">
-            Klik tombol di bawah untuk membuka kembali input database <code class="font-semibold">mastertoko</code>.
+          <p class="text-sm text-slate-500 mt-1">
+            Login terlebih dahulu untuk mengelola database mastertoko.
           </p>
         </div>
         <button
           type="button"
-          onclick="unlockAdminDirect()"
-          class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs transition cursor-pointer"
+          onclick="openLoginModal('admin')"
+          class="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white active:scale-95 transition"
         >
-          <span>Buka Input Database Master Toko</span>
+          Login Admin
         </button>
       </div>
 
       <!-- Unlocked Admin Content -->
-      <div id="adminUnlockedPanel" class="space-y-6">
-        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div id="adminUnlockedPanel" class="space-y-5">
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 sm:p-5 flex flex-col gap-3">
           <div>
             <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 mb-1">
               DATABASE MASTER TOKO
             </span>
-            <h2 class="text-base sm:text-lg font-bold text-slate-900">Halaman Admin — Input Database Master Toko</h2>
-            <p id="adminActiveUserInfo" class="text-xs text-slate-500">Tambah & edit data mastertoko, serta kelola temuan</p>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">Halaman Admin</h2>
+            <p id="adminActiveUserInfo" class="text-xs text-slate-500">Kelola mastertoko & temuan</p>
           </div>
-          <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <div class="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onclick="openSettingsModal()"
-              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer"
-              title="Konfigurasi Google Apps Script & Spreadsheet"
+              class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 active:scale-95 transition"
             >
-              <svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
               </svg>
@@ -651,8 +658,7 @@
             <button
               type="button"
               onclick="syncAllData()"
-              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 transition cursor-pointer"
-              title="Sinkronkan Data"
+              class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 active:scale-95 transition"
             >
               <svg id="syncIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
@@ -663,21 +669,19 @@
             <button
               type="button"
               onclick="logoutAdmin()"
-              class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition cursor-pointer"
+              class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 active:scale-95 transition"
             >
-              Logout Admin
+              Logout
             </button>
           </div>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
           <!-- Form Input / Edit Master Toko -->
-          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 sm:p-6 h-fit">
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 h-fit">
             <div class="border-b border-slate-100 pb-3 mb-4">
-              <h3 id="masterTokoFormTitle" class="text-base sm:text-lg font-bold text-slate-900">Input Database Master Toko</h3>
-              <p class="text-xs text-slate-500 mt-0.5">
-                Isi KDTK, Nama Toko, AS, dan AM untuk menambah atau mengedit data <code class="font-semibold">mastertoko</code>.
-              </p>
+              <h3 id="masterTokoFormTitle" class="text-base font-bold text-slate-900">Input Master Toko</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Isi KDTK, Nama Toko, AS, dan AM</p>
             </div>
 
             <form id="masterTokoForm" onsubmit="handleSaveMasterToko(event)" class="space-y-4">
@@ -692,7 +696,7 @@
                   type="text"
                   required
                   placeholder="Contoh: T009"
-                  class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
               </div>
 
@@ -705,7 +709,7 @@
                   type="text"
                   required
                   placeholder="Contoh: TOKO RINGROAD UTARA"
-                  class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
               </div>
 
@@ -718,7 +722,7 @@
                   type="text"
                   required
                   placeholder="Nama AS"
-                  class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
               </div>
 
@@ -731,7 +735,7 @@
                   type="text"
                   required
                   placeholder="Nama AM"
-                  class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
               </div>
 
@@ -739,14 +743,14 @@
                 <button
                   type="button"
                   onclick="resetMasterTokoForm()"
-                  class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer"
+                  class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 active:scale-95 transition"
                 >
-                  Batal / Reset
+                  Batal
                 </button>
                 <button
                   id="saveMasterTokoBtn"
                   type="submit"
-                  class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs transition cursor-pointer"
+                  class="px-5 py-2.5 rounded-xl text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white active:scale-95 transition"
                 >
                   Simpan Toko
                 </button>
@@ -756,17 +760,17 @@
 
           <!-- Daftar Master Toko -->
           <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
-            <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div class="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h3 class="text-base sm:text-lg font-bold text-slate-900">Daftar Master Toko</h3>
-                <p class="text-xs text-slate-500">Klik Edit Toko untuk mengubah KDTK, Nama Toko, AS, atau AM</p>
+                <h3 class="text-base font-bold text-slate-900">Daftar Master Toko</h3>
+                <p class="text-xs text-slate-500">Klik Edit untuk mengubah data</p>
               </div>
               <input
                 id="searchMasterTokoInput"
                 type="text"
                 oninput="renderMasterTokoList()"
-                placeholder="Cari KDTK, toko, AS, AM..."
-                class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 w-full sm:w-60"
+                placeholder="Cari KDTK, toko..."
+                class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 w-full sm:w-56"
               />
             </div>
 
@@ -774,19 +778,19 @@
           </div>
         </div>
 
-        <!-- Kelola & Edit Temuan / Kunjungan (Hanya di Halaman Admin) -->
+        <!-- Kelola & Edit Temuan -->
         <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
-          <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div class="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h3 class="text-base sm:text-lg font-bold text-slate-900">Edit Kunjungan / Temuan (Khusus Admin)</h3>
-              <p class="text-xs text-slate-500">Edit data kunjungan & temuan toko yang sudah masuk hanya tersedia di halaman Admin</p>
+              <h3 class="text-base font-bold text-slate-900">Edit Kunjungan / Temuan</h3>
+              <p class="text-xs text-slate-500">Hanya tersedia di halaman Admin</p>
             </div>
             <input
               id="searchAdminTemuanInput"
               type="text"
               oninput="renderAdminTemuanList()"
-              placeholder="Cari ID, KDTK, toko, kategori..."
-              class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 w-full sm:w-64"
+              placeholder="Cari ID, KDTK, toko..."
+              class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 w-full sm:w-60"
             />
           </div>
 
@@ -797,22 +801,22 @@
 
   </main>
 
-  <!-- ==================== MODAL: EDIT INPUTAN TEMUAN / KUNJUNGAN ==================== -->
-  <div id="editTemuanModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-2xl w-full border border-slate-200 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
-      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+  <!-- ==================== MODAL: EDIT TEMUAN ==================== -->
+  <div id="editTemuanModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full border border-slate-200 shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+      <div class="px-4 sm:px-5 py-4 border-b border-slate-100 flex items-center justify-between">
         <div>
           <h3 class="font-bold text-base text-slate-900">Edit Kunjungan / Temuan</h3>
           <p id="editTemuanIdLabel" class="text-xs text-slate-500 font-mono"></p>
         </div>
-        <button type="button" onclick="closeEditTemuanModal()" class="text-slate-400 hover:text-slate-700 cursor-pointer">
+        <button type="button" onclick="closeEditTemuanModal()" class="p-2 text-slate-400 hover:text-slate-700">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
           </svg>
         </button>
       </div>
 
-      <form id="editTemuanForm" onsubmit="handleUpdateTemuan(event)" class="p-5 overflow-y-auto space-y-4">
+      <form id="editTemuanForm" onsubmit="handleUpdateTemuan(event)" class="p-4 sm:p-5 overflow-y-auto space-y-4">
         <input id="editTemuanId" type="hidden" />
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -824,7 +828,7 @@
               id="editTemuanKdtkSelect"
               required
               onchange="handleEditTemuanStoreChange()"
-              class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
             ></select>
           </div>
 
@@ -834,7 +838,7 @@
             </label>
             <select
               id="editTemuanStatus"
-              class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
             >
               <option value="BELUM">Belum Follow Up</option>
               <option value="SUDAH">Sudah Follow Up</option>
@@ -865,15 +869,13 @@
             <select
               id="editKategoriTemuan"
               required
-              class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
             >
-              <option value="Printer">Printer</option>
-              <option value="Monitor">Monitor</option>
-              <option value="Scaner">Scaner</option>
-              <option value="Fingerprint">Fingerprint</option>
-              <option value="CPU">CPU</option>
-              <option value="UPS">UPS</option>
-              <option value="ITV">ITV</option>
+              <option value="SARANA TOKO">SARANA TOKO</option>
+              <option value="PERALATAN ELETRONIK LAINNYA">PERALATAN ELETRONIK LAINNYA</option>
+              <option value="KELISTRIKAN">KELISTRIKAN</option>
+              <option value="FISIK GEDUNG/TOKO">FISIK GEDUNG/TOKO</option>
+              <option value="PERALATAN KOMPUTER">PERALATAN KOMPUTER</option>
               <option value="Lain2">Lain2</option>
             </select>
           </div>
@@ -885,7 +887,7 @@
             <select
               id="editTujuanDept"
               required
-              class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
             >
               <option value="EDP">EDP</option>
               <option value="GA">GA</option>
@@ -894,6 +896,9 @@
               <option value="FRC">FRC</option>
               <option value="ACL">ACL</option>
               <option value="AREA">AREA</option>
+              <option value="FINANCE">FINANCE</option>
+              <option value="HRD">HRD</option>
+              <option value="BIC">BIC</option>
             </select>
           </div>
         </div>
@@ -906,39 +911,39 @@
             id="editDetailTemuan"
             rows="3"
             required
-            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
           ></textarea>
         </div>
 
         <div>
           <label for="editFotoTemuanInput" class="block text-xs font-semibold text-slate-700 mb-1">
-            Ganti Foto Temuan (Opsional — kosongkan jika tetap memakai foto lama)
+            Ganti Foto Temuan (Opsional)
           </label>
+          <p class="text-xs text-slate-500 mb-1.5">Kosongkan jika tetap memakai foto lama. Bisa pilih dari Galeri atau Kamera.</p>
           <input
             id="editFotoTemuanInput"
             type="file"
             accept="image/*"
-            capture="environment"
             onchange="handleEditFotoTemuanChange(event)"
-            class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer"
+            class="block w-full text-sm text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700"
           />
           <div class="mt-2">
             <img id="editFotoTemuanPreview" src="" alt="Preview Edit Foto" class="h-28 rounded-xl border border-slate-200 object-contain bg-slate-50" />
           </div>
         </div>
 
-        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
           <button
             type="button"
             onclick="closeEditTemuanModal()"
-            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-300 text-slate-700 hover:bg-slate-50 cursor-pointer"
+            class="px-4 py-2.5 rounded-xl text-sm font-semibold border border-slate-300 text-slate-700 hover:bg-slate-50 active:scale-95 transition"
           >
             Batal
           </button>
           <button
             id="saveEditTemuanBtn"
             type="submit"
-            class="px-5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer"
+            class="px-5 py-2.5 rounded-xl text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white active:scale-95 transition"
           >
             Simpan Perubahan
           </button>
@@ -947,39 +952,39 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: WHATSAPP SHARE DIALOG ==================== -->
-  <div id="waModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+  <!-- ==================== MODAL: WHATSAPP SHARE ==================== -->
+  <div id="waModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-2xl overflow-hidden">
-      <div class="px-5 py-4 bg-emerald-600 text-white flex items-center justify-between">
+      <div class="px-4 sm:px-5 py-4 bg-emerald-600 text-white flex items-center justify-between">
         <div class="flex items-center gap-2.5">
           <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
             <path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.763.461 3.484 1.336 5.004L2 22l5.148-1.352a9.923 9.923 0 004.883 1.277h.004c5.516 0 9.969-4.453 9.969-9.969 0-2.664-1.039-5.168-2.922-7.051A9.912 9.912 0 0012.031 2zm5.828 14.148c-.246.691-1.441 1.324-1.984 1.402-.508.074-1.148.105-1.844-.117-.426-.137-.973-.316-1.672-.617-2.945-1.273-4.867-4.238-5.016-4.434-.148-.195-1.199-1.594-1.199-3.043 0-1.449.758-2.16 1.027-2.453.27-.293.586-.367.781-.367.195 0 .391.004.563.012.18.008.422-.066.66.504.246.586.836 2.039.91 2.188.074.148.125.324.023.52-.102.195-.152.324-.301.496-.148.176-.313.391-.445.523-.148.148-.305.313-.129.613.176.301.781 1.289 1.676 2.086 1.152 1.027 2.125 1.348 2.426 1.496.301.148.477.125.652-.074.176-.195.754-.879.957-1.18.203-.301.402-.25.676-.148.273.102 1.738.82 2.035.969.301.148.5.223.574.348.074.125.074.723-.172 1.414z"/>
           </svg>
-          <h3 class="font-bold text-base">Kirim Hasil Inputan ke WhatsApp</h3>
+          <h3 class="font-bold text-base">Kirim ke WhatsApp</h3>
         </div>
-        <button type="button" onclick="closeWaModal()" class="text-white/80 hover:text-white cursor-pointer">
+        <button type="button" onclick="closeWaModal()" class="p-1 text-white/80 hover:text-white">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
           </svg>
         </button>
       </div>
 
-      <div class="p-5 space-y-4">
+      <div class="p-4 sm:p-5 space-y-4">
         <p class="text-xs text-slate-600">
-          Hasil inputan beserta tanggal/waktu detail dan link foto siap dikirim ke WhatsApp:
+          Hasil inputan siap dikirim ke WhatsApp:
         </p>
 
         <textarea
           id="waMessagePreview"
-          rows="11"
+          rows="10"
           class="w-full p-3 rounded-xl border border-slate-300 bg-slate-50 text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500"
         ></textarea>
 
-        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <button
             type="button"
             onclick="copyWaMessage()"
-            class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer"
+            class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 active:scale-95 transition"
           >
             Salin Teks
           </button>
@@ -988,7 +993,7 @@
             <button
               type="button"
               onclick="closeWaModal()"
-              class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-300 text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+              class="px-4 py-2.5 rounded-xl text-sm font-semibold border border-slate-300 text-slate-700 hover:bg-slate-50 active:scale-95 transition"
             >
               Tutup
             </button>
@@ -997,7 +1002,7 @@
               href="#"
               target="_blank"
               rel="noopener noreferrer"
-              class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition"
+              class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white active:scale-95 transition"
             >
               <span>Buka WhatsApp</span>
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -1010,12 +1015,12 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: LOGIN PASSWORD SHEET ==================== -->
-  <div id="loginModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+  <!-- ==================== MODAL: LOGIN ==================== -->
+  <div id="loginModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
     <div class="bg-white rounded-2xl max-w-md w-full border border-slate-200 shadow-2xl overflow-hidden">
       <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-        <h3 class="font-bold text-base text-slate-900">Login Akses (Tabel Password)</h3>
-        <button type="button" onclick="closeLoginModal()" class="text-slate-400 hover:text-slate-700 cursor-pointer">
+        <h3 class="font-bold text-base text-slate-900">Login Akses</h3>
+        <button type="button" onclick="closeLoginModal()" class="p-1 text-slate-400 hover:text-slate-700">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
           </svg>
@@ -1024,13 +1029,13 @@
 
       <form onsubmit="handleLoginSubmit(event)" class="p-5 space-y-4">
         <div>
-          <label for="loginUsername" class="block text-xs font-semibold text-slate-700 mb-1">Username / User</label>
+          <label for="loginUsername" class="block text-xs font-semibold text-slate-700 mb-1">Username</label>
           <input
             id="loginUsername"
             type="text"
             required
             placeholder="Contoh: admin"
-            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
           />
         </div>
 
@@ -1041,25 +1046,25 @@
             type="password"
             required
             placeholder="Masukkan password"
-            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
           />
         </div>
 
         <p class="text-xs text-slate-500 bg-slate-50 p-3 rounded-xl border border-slate-200/70">
-          Login menggunakan kredensial di sheet <span class="font-semibold">password</span> Google Spreadsheet Anda.
+          Login menggunakan kredensial di sheet <span class="font-semibold">password</span> Google Spreadsheet.
         </p>
 
         <div class="flex justify-end gap-2 pt-1">
           <button
             type="button"
             onclick="closeLoginModal()"
-            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-300 text-slate-700 hover:bg-slate-50 cursor-pointer"
+            class="px-4 py-2.5 rounded-xl text-sm font-semibold border border-slate-300 text-slate-700 hover:bg-slate-50 active:scale-95 transition"
           >
             Batal
           </button>
           <button
             type="submit"
-            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer"
+            class="px-5 py-2.5 rounded-xl text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white active:scale-95 transition"
           >
             Masuk
           </button>
@@ -1068,15 +1073,15 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: GOOGLE SPREADSHEET SETTINGS ==================== -->
-  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-2xl w-full border border-slate-200 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+  <!-- ==================== MODAL: SETTINGS ==================== -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full border border-slate-200 shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
       <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
         <div>
-          <h3 class="font-bold text-base text-slate-900">Pengaturan Database Google Spreadsheet</h3>
-          <p class="text-xs text-slate-500">Sheet wajib: <code class="font-semibold">mastertoko</code>, <code class="font-semibold">temuan</code>, <code class="font-semibold">follow_up</code>, <code class="font-semibold">password</code></p>
+          <h3 class="font-bold text-base text-slate-900">Pengaturan Google Spreadsheet</h3>
+          <p class="text-xs text-slate-500">Sheet wajib: mastertoko, temuan, follow_up, password</p>
         </div>
-        <button type="button" onclick="closeSettingsModal()" class="text-slate-400 hover:text-slate-700 cursor-pointer">
+        <button type="button" onclick="closeSettingsModal()" class="p-1 text-slate-400 hover:text-slate-700">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
           </svg>
@@ -1092,18 +1097,14 @@
             id="gasWebAppUrl"
             type="url"
             placeholder="https://script.google.com/macros/s/AKfycb.../exec"
-            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
           />
-          <p class="mt-1 text-xs text-slate-500">
-            Wajib diisi dengan URL Web App Google Apps Script yang terhubung ke Google Spreadsheet (<code class="font-semibold">mastertoko</code>, <code class="font-semibold">temuan</code>, <code class="font-semibold">follow_up</code>, <code class="font-semibold">password</code>).
-          </p>
         </div>
 
-        <!-- Helper Script Template for User -->
         <div class="bg-slate-900 text-slate-100 rounded-xl p-3.5 text-xs overflow-x-auto">
           <div class="flex items-center justify-between mb-2 text-slate-300 font-semibold">
-            <span>Contoh Kode Google Apps Script (Code.gs)</span>
-            <button type="button" onclick="copyGasScript()" class="px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-[11px] cursor-pointer">
+            <span>Contoh Kode Google Apps Script</span>
+            <button type="button" onclick="copyGasScript()" class="px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-[11px]">
               Salin Script
             </button>
           </div>
@@ -1135,14 +1136,14 @@
           <button
             type="button"
             onclick="closeSettingsModal()"
-            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-300 text-slate-700 hover:bg-slate-50 cursor-pointer"
+            class="px-4 py-2.5 rounded-xl text-sm font-semibold border border-slate-300 text-slate-700 hover:bg-slate-50 active:scale-95 transition"
           >
             Tutup
           </button>
           <button
             type="button"
             onclick="saveGasUrl()"
-            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer"
+            class="px-5 py-2.5 rounded-xl text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white active:scale-95 transition"
           >
             Simpan & Hubungkan
           </button>
@@ -1152,11 +1153,11 @@
   </div>
 
   <!-- ==================== MODAL: IMAGE LIGHTBOX ==================== -->
-  <div id="imageModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 flex items-center justify-center p-4" onclick="closeImageModal()">
+  <div id="imageModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 flex items-center justify-center p-3" onclick="closeImageModal()">
     <div class="max-w-3xl w-full bg-white rounded-2xl overflow-hidden shadow-2xl" onclick="event.stopPropagation()">
       <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
         <span id="imageModalTitle" class="text-sm font-bold text-slate-800">Foto Bukti</span>
-        <button type="button" onclick="closeImageModal()" class="text-slate-500 hover:text-slate-900 cursor-pointer">
+        <button type="button" onclick="closeImageModal()" class="p-1 text-slate-500 hover:text-slate-900">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
           </svg>
@@ -1185,7 +1186,7 @@
     const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbxadfekmKDjt7LgrEW396U713_MxHt6skymI_r_V4fh6_-NamNMJsmvqsu0r2aE6LBA/exec';
 
     // =========================================================================
-    // APPLICATION STATE (LIVE SPREADSHEET MEMORY ONLY)
+    // APPLICATION STATE
     // =========================================================================
     let appState = {
       mastertoko: [],
@@ -1224,7 +1225,7 @@
       };
 
       const toast = document.createElement('div');
-      toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-lg text-xs sm:text-sm font-medium transition-all duration-300 ${colorMap[type] || colorMap.info}`;
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-lg text-sm font-medium transition-all duration-300 ${colorMap[type] || colorMap.info}`;
       toast.textContent = message;
       container.appendChild(toast);
 
@@ -1331,7 +1332,7 @@
     }
 
     // =========================================================================
-    // GOOGLE SPREADSHEET SYNC (VIA APPS SCRIPT WEB APP)
+    // GOOGLE SPREADSHEET SYNC
     // =========================================================================
     async function syncAllData(showNotification = true) {
       const gasUrl = getGasUrl();
@@ -1341,7 +1342,7 @@
         appState = { mastertoko: [], temuan: [], follow_up: [], password: [] };
         renderAll();
         if (showNotification) {
-          showToast('URL Google Apps Script belum diatur. Buka Menu Admin -> Koneksi Sheet untuk menghubungkan database Spreadsheet.', 'warn');
+          showToast('URL Google Apps Script belum diatur. Buka Menu Admin -> Koneksi Sheet.', 'warn');
         }
         return;
       }
@@ -1422,7 +1423,7 @@
     async function postToGas(payload) {
       const gasUrl = getGasUrl();
       if (!gasUrl) {
-        showToast('URL Google Apps Script belum diatur. Data tidak disimpan karena database lokal dihapus.', 'error');
+        showToast('URL Google Apps Script belum diatur.', 'error');
         return null;
       }
 
@@ -1488,7 +1489,7 @@
       }
 
       if (infoEl && session) {
-        infoEl.textContent = `Login sebagai ${session.username} (${session.role || 'Admin'}) • Kelola mastertoko, edit temuan & koneksi sheet`;
+        infoEl.textContent = `Login sebagai ${session.username} (${session.role || 'Admin'})`;
       }
     }
 
@@ -1509,8 +1510,8 @@
       document.querySelectorAll('.nav-tab').forEach((btn) => {
         const active = btn.dataset.tab === tabName;
         btn.className = active
-          ? 'nav-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer bg-indigo-600 text-white shadow-sm shadow-indigo-500/20 flex items-center gap-1.5'
-          : 'nav-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer text-slate-600 hover:bg-slate-100 flex items-center gap-1.5';
+          ? 'nav-tab px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition active:scale-95 bg-indigo-600 text-white shadow-sm shadow-indigo-500/20 flex items-center gap-1.5'
+          : 'nav-tab px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition active:scale-95 text-slate-600 hover:bg-slate-100 flex items-center gap-1.5';
       });
 
       if (tabName === 'followup') {
@@ -1566,7 +1567,7 @@
       );
 
       if (!matched) {
-        showToast('Username atau password salah! Periksa data pada sheet password Google Spreadsheet.', 'error');
+        showToast('Username atau password salah!', 'error');
         return;
       }
 
@@ -1580,7 +1581,7 @@
       updateAdminGateUI();
       document.getElementById('loginUsername').value = '';
       document.getElementById('loginPassword').value = '';
-      showToast(`Login Admin berhasil (${matched.username})!`, 'success');
+      showToast(`Login berhasil (${matched.username})!`, 'success');
 
       if (nextTab) {
         switchTab(nextTab);
@@ -1588,7 +1589,7 @@
     }
 
     // =========================================================================
-    // SETTINGS MODAL (GOOGLE APPS SCRIPT)
+    // SETTINGS MODAL
     // =========================================================================
     function openSettingsModal() {
       document.getElementById('gasWebAppUrl').value = getGasUrl();
@@ -1603,10 +1604,10 @@
       const url = document.getElementById('gasWebAppUrl').value.trim();
       if (url) {
         localStorage.setItem(STORAGE_KEYS.GAS_URL, url);
-        showToast('URL Google Apps Script disimpan. Menyinkronkan data...', 'info');
+        showToast('URL disimpan. Menyinkronkan data...', 'info');
       } else {
         localStorage.removeItem(STORAGE_KEYS.GAS_URL);
-        showToast('Kembali menggunakan URL Google Apps Script default.', 'info');
+        showToast('Kembali menggunakan URL default.', 'info');
       }
       closeSettingsModal();
       syncAllData(true);
@@ -1635,7 +1636,7 @@
     }
 
     // =========================================================================
-    // SEARCHABLE KDTK / NAMA TOKO & AUTO-FILL (AS, AM)
+    // SEARCHABLE KDTK
     // =========================================================================
     function handleStoreSearchInput() {
       const input = document.getElementById('kdtkSearchInput');
@@ -1656,7 +1657,7 @@
       });
 
       if (matches.length === 0) {
-        resultsBox.innerHTML = `<div class="p-3 text-xs text-rose-600 font-medium">Toko "${escapeHtml(input.value)}" tidak ditemukan di mastertoko.</div>`;
+        resultsBox.innerHTML = `<div class="p-3 text-xs text-rose-600 font-medium">Toko "${escapeHtml(input.value)}" tidak ditemukan.</div>`;
         resultsBox.classList.remove('hidden');
         document.getElementById('storeMatchStatus').textContent = 'Toko belum cocok dengan data mastertoko.';
         document.getElementById('storeMatchStatus').className = 'mt-1.5 text-xs text-rose-600';
@@ -1670,11 +1671,11 @@
           <button
             type="button"
             onclick="selectStore('${escapeHtml(t.kdtk)}')"
-            class="w-full text-left px-4 py-2.5 hover:bg-indigo-50 transition flex items-center justify-between gap-2 cursor-pointer"
+            class="w-full text-left px-4 py-3 hover:bg-indigo-50 transition flex items-center justify-between gap-2"
           >
             <div>
-              <span class="font-bold text-xs sm:text-sm text-indigo-700">${escapeHtml(t.kdtk)}</span>
-              <span class="text-xs sm:text-sm font-semibold text-slate-800 ml-1.5">${escapeHtml(t.nama_toko)}</span>
+              <span class="font-bold text-sm text-indigo-700">${escapeHtml(t.kdtk)}</span>
+              <span class="text-sm font-semibold text-slate-800 ml-1.5">${escapeHtml(t.nama_toko)}</span>
             </div>
             <span class="text-[11px] text-slate-500 shrink-0">AS: ${escapeHtml(t.as_name)}</span>
           </button>
@@ -1683,7 +1684,7 @@
         .join('');
 
       resultsBox.classList.remove('hidden');
-      document.getElementById('storeMatchStatus').textContent = `Ditemukan ${matches.length} toko. Klik salah satu untuk mengisi otomatis.`;
+      document.getElementById('storeMatchStatus').textContent = `Ditemukan ${matches.length} toko. Klik untuk memilih.`;
       document.getElementById('storeMatchStatus').className = 'mt-1.5 text-xs text-slate-500';
     }
 
@@ -1699,7 +1700,7 @@
 
       document.getElementById('storeSearchResults').classList.add('hidden');
       const statusEl = document.getElementById('storeMatchStatus');
-      statusEl.textContent = `Toko terpilih: ${store.kdtk} (${store.nama_toko}) • AS: ${store.as_name} • AM: ${store.am_name}`;
+      statusEl.textContent = `Toko terpilih: ${store.kdtk} (${store.nama_toko})`;
       statusEl.className = 'mt-1.5 text-xs text-emerald-700 font-medium';
     }
 
@@ -1712,7 +1713,7 @@
     });
 
     // =========================================================================
-    // IMAGE COMPRESSION & PREVIEW HANDLERS
+    // IMAGE COMPRESSION & PREVIEW
     // =========================================================================
     function compressImageFile(file, maxWidth = 900, quality = 0.72) {
       return new Promise((resolve, reject) => {
@@ -1779,7 +1780,7 @@
     }
 
     // =========================================================================
-    // SUBMIT TEMUAN & WHATSAPP DIALOG
+    // SUBMIT TEMUAN
     // =========================================================================
     async function handleSubmitTemuan(event) {
       event.preventDefault();
@@ -1793,7 +1794,7 @@
       const detail = document.getElementById('detailTemuan').value.trim();
 
       if (!selectedKdtk || !namaToko) {
-        showToast('Silakan ketik dan pilih KDTK / Nama Toko yang valid dari daftar!', 'error');
+        showToast('Silakan pilih KDTK / Nama Toko yang valid dari daftar!', 'error');
         document.getElementById('kdtkSearchInput').focus();
         return;
       }
@@ -1868,12 +1869,12 @@
       submitBtn.disabled = false;
       submitBtn.textContent = 'Kirim Temuan';
 
-      showToast('Data temuan berhasil dikirim ke Google Spreadsheet!', 'success');
+      showToast('Data temuan berhasil dikirim!', 'success');
       openWaModalForTemuan(storedRecord.id);
     }
 
     // =========================================================================
-    // WHATSAPP MESSAGE BUILDER & MODAL
+    // WHATSAPP
     // =========================================================================
     function buildTemuanWaText(temuan) {
       const fu = appState.follow_up.find((f) => String(f.temuan_id) === String(temuan.id));
@@ -1928,11 +1929,11 @@
 
     function copyWaMessage() {
       const msg = document.getElementById('waMessagePreview').value;
-      copyTextFallback(msg, 'Pesan WhatsApp berhasil disalin ke clipboard!');
+      copyTextFallback(msg, 'Pesan WhatsApp berhasil disalin!');
     }
 
     // =========================================================================
-    // FOLLOW UP PAGE & SUBMISSION
+    // FOLLOW UP
     // =========================================================================
     function getFilteredFollowupItems() {
       const query = (document.getElementById('followupSearchInput')?.value || '').trim().toLowerCase();
@@ -1976,7 +1977,7 @@
         container.innerHTML = `
           <div class="col-span-full bg-white rounded-2xl p-8 text-center border border-slate-200">
             <p class="text-base font-bold text-emerald-700">Tidak ada temuan yang menunggu Follow Up!</p>
-            <p class="text-xs sm:text-sm text-slate-500 mt-1">Semua temuan toko sudah di-follow up atau belum ada data yang cocok dengan pencarian.</p>
+            <p class="text-sm text-slate-500 mt-1">Semua temuan sudah di-follow up atau belum ada data.</p>
           </div>
         `;
       } else {
@@ -1986,7 +1987,7 @@
           .map((item) => {
             const imgSrc = normalizePhotoUrl(item.foto_url, item.foto_preview, 'Foto ' + item.kdtk);
             return `
-              <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 flex flex-col justify-between gap-4">
+              <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 sm:p-5 flex flex-col justify-between gap-4">
                 <div class="space-y-3">
                   <div class="flex flex-wrap items-start justify-between gap-2">
                     <div>
@@ -1995,56 +1996,40 @@
                         <h3 class="text-sm sm:text-base font-extrabold text-slate-900">${escapeHtml(item.nama_toko)}</h3>
                       </div>
                       <p class="text-[11px] font-mono text-slate-500 mt-1 break-all">ID: ${escapeHtml(item.id)}</p>
-                      <p class="text-xs text-slate-500 mt-0.5">Waktu Input: <span class="font-semibold text-slate-700">${escapeHtml(item.tanggal_waktu || '-')}</span></p>
+                      <p class="text-xs text-slate-500 mt-0.5">Waktu: <span class="font-semibold text-slate-700">${escapeHtml(item.tanggal_waktu || '-')}</span></p>
                     </div>
                     <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800 shrink-0">Belum Follow Up</span>
                   </div>
 
                   <div class="flex flex-wrap items-center gap-1.5 text-xs">
-                    <span class="px-2.5 py-1 rounded-lg font-bold bg-slate-100 text-slate-800">Kategori: ${escapeHtml(item.kategori)}</span>
-                    <span class="px-2.5 py-1 rounded-lg font-bold bg-amber-50 text-amber-800 border border-amber-200/70">Tujuan Dept: ${escapeHtml(item.tujuan)}</span>
+                    <span class="px-2.5 py-1 rounded-lg font-bold bg-slate-100 text-slate-800">${escapeHtml(item.kategori)}</span>
+                    <span class="px-2.5 py-1 rounded-lg font-bold bg-amber-50 text-amber-800 border border-amber-200/70">${escapeHtml(item.tujuan)}</span>
                   </div>
 
-                  <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200/70">
-                    <div><span class="text-slate-400 block text-[11px]">KDTK</span><strong class="text-slate-800">${escapeHtml(item.kdtk)}</strong></div>
-                    <div><span class="text-slate-400 block text-[11px]">AS</span><strong class="text-slate-800">${escapeHtml(item.as_name || '-')}</strong></div>
-                    <div><span class="text-slate-400 block text-[11px]">AM</span><strong class="text-slate-800">${escapeHtml(item.am_name || '-')}</strong></div>
-                  </div>
-
-                  <div class="text-xs sm:text-sm text-slate-700 bg-amber-50/50 border border-amber-200/60 p-3 rounded-xl space-y-1">
-                    <span class="font-bold text-slate-800 block text-xs uppercase tracking-wide">Detail Temuan</span>
+                  <div class="text-sm text-slate-700 bg-amber-50/50 border border-amber-200/60 p-3 rounded-xl">
+                    <span class="font-bold text-slate-800 block text-xs uppercase tracking-wide mb-1">Detail Temuan</span>
                     <p class="whitespace-pre-line leading-relaxed">${escapeHtml(item.detail)}</p>
                   </div>
 
-                  <div class="flex items-center gap-3.5 bg-slate-50/70 p-3 rounded-xl border border-slate-200/60">
+                  <div class="flex items-center gap-3 bg-slate-50/70 p-3 rounded-xl border border-slate-200/60">
                     <img
                       src="${escapeHtml(imgSrc)}"
                       data-raw-src="${escapeHtml(item.foto_url || '')}"
                       data-fallback-step="0"
                       onerror="handlePhotoLoadError(this, this.dataset.rawSrc, 'Foto Temuan')"
-                      alt="Foto Temuan ${escapeHtml(item.kdtk)}"
+                      alt="Foto Temuan"
                       onclick="openImageModal('${escapeHtml(imgSrc)}', 'Foto Temuan ${escapeHtml(item.kdtk)}', '${escapeHtml(item.foto_url || '')}')"
-                      class="w-24 h-24 rounded-xl object-cover border border-slate-200 cursor-pointer hover:opacity-90 shrink-0"
+                      class="w-20 h-20 rounded-xl object-cover border border-slate-200 cursor-pointer shrink-0"
                     />
                     <div class="text-xs text-slate-500 space-y-1.5 min-w-0">
                       <p class="font-bold text-slate-800">Foto Bukti Temuan</p>
-                      <p class="text-[11px] text-slate-500">Klik foto untuk memperbesar bukti temuan toko.</p>
-                      <div class="flex flex-wrap items-center gap-3 pt-0.5">
-                        <button
-                          type="button"
-                          onclick="openImageModal('${escapeHtml(imgSrc)}', 'Foto Temuan ${escapeHtml(item.kdtk)}', '${escapeHtml(item.foto_url || '')}')"
-                          class="text-indigo-700 font-semibold hover:underline cursor-pointer"
-                        >
-                          Lihat Foto
-                        </button>
-                        <button
-                          type="button"
-                          onclick="openWaModalForTemuan('${escapeHtml(item.id)}')"
-                          class="inline-flex items-center gap-1 text-emerald-700 font-semibold hover:underline cursor-pointer"
-                        >
-                          Kirim ke WA
-                        </button>
-                      </div>
+                      <button
+                        type="button"
+                        onclick="openImageModal('${escapeHtml(imgSrc)}', 'Foto Temuan ${escapeHtml(item.kdtk)}', '${escapeHtml(item.foto_url || '')}')"
+                        class="text-indigo-700 font-semibold"
+                      >
+                        Lihat Foto
+                      </button>
                     </div>
                   </div>
                 </div>
@@ -2061,7 +2046,7 @@
                         type="date"
                         value="${todayISO}"
                         required
-                        class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
                       />
                     </div>
 
@@ -2069,14 +2054,14 @@
                       <label class="block text-xs font-semibold text-slate-700 mb-1">
                         Foto Hasil Follow Up <span class="text-rose-500">*</span>
                       </label>
+                      <p class="text-[11px] text-slate-500 mb-1">Galeri atau Kamera</p>
                       <input
                         id="fuFoto-${escapeHtml(item.id)}"
                         type="file"
                         accept="image/*"
-                        capture="environment"
                         required
                         onchange="handleFollowupFotoChange(event, '${escapeHtml(item.id)}')"
-                        class="block w-full text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer"
+                        class="block w-full text-sm text-slate-600 file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700"
                       />
                     </div>
                   </div>
@@ -2094,14 +2079,14 @@
                       rows="2"
                       required
                       placeholder="Tuliskan tindakan perbaikan dan hasil follow up..."
-                      class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
                     ></textarea>
                   </div>
 
                   <button
                     id="fuSubmitBtn-${escapeHtml(item.id)}"
                     type="submit"
-                    class="w-full py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition cursor-pointer"
+                    class="w-full py-3 px-4 rounded-xl text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white active:scale-95 transition"
                   >
                     Simpan Follow Up
                   </button>
@@ -2115,7 +2100,7 @@
       document.getElementById('followupPaginationInfo').textContent =
         totalItems === 0
           ? 'Menampilkan 0 dari 0 data'
-          : `Menampilkan ${startIdx + 1}–${endIdx} dari ${totalItems} data (Maks 10 item/hal)`;
+          : `Menampilkan ${startIdx + 1}–${endIdx} dari ${totalItems} data`;
 
       document.getElementById('followupPageIndicator').textContent = `Hal ${currentFollowupPage} / ${totalPages}`;
       document.getElementById('followupPrevPageBtn').disabled = currentFollowupPage <= 1;
@@ -2159,7 +2144,7 @@
       const fotoBase64 = followupFotoMap[temuanId] || '';
 
       if (!tanggalFollowup || !keterangan) {
-        showToast('Tanggal follow up dan keterangan wajib diisi!', 'error');
+        showToast('Tanggal dan keterangan wajib diisi!', 'error');
         return;
       }
 
@@ -2214,11 +2199,11 @@
 
       renderAll();
       renderFollowupPage();
-      showToast(`Follow up untuk ${temuan.kdtk} - ${temuan.nama_toko} berhasil disimpan!`, 'success');
+      showToast(`Follow up untuk ${temuan.kdtk} berhasil disimpan!`, 'success');
     }
 
     // =========================================================================
-    // DASHBOARD & PAGINATED FINDINGS LIST
+    // DASHBOARD & LIST
     // =========================================================================
     function getTemuanSortScore(item) {
       const idMatch = String(item?.id || '').match(/^temuan_(\d+)_(\d{8})_/i);
@@ -2332,8 +2317,8 @@
 
       if (pageItems.length === 0) {
         container.innerHTML = `
-          <div class="p-8 text-center text-xs sm:text-sm text-slate-500">
-            Belum ada data temuan yang sesuai dengan filter atau database Spreadsheet masih kosong.
+          <div class="p-8 text-center text-sm text-slate-500">
+            Belum ada data temuan yang sesuai dengan filter.
           </div>
         `;
       } else {
@@ -2346,53 +2331,50 @@
 
             return `
               <div class="p-4 sm:p-5 hover:bg-slate-50/80 transition flex flex-col md:flex-row gap-4 justify-between">
-                <div class="flex items-start gap-3.5 min-w-0 flex-1">
+                <div class="flex items-start gap-3 min-w-0 flex-1">
                   <img
                     src="${escapeHtml(imgSrc)}"
                     data-raw-src="${escapeHtml(item.foto_url || '')}"
                     data-fallback-step="0"
                     onerror="handlePhotoLoadError(this, this.dataset.rawSrc, 'Foto Temuan')"
-                    alt="Foto ${escapeHtml(item.kdtk)}"
-                    onclick="openImageModal('${escapeHtml(imgSrc)}', 'Foto Temuan ${escapeHtml(item.kdtk)} - ${escapeHtml(item.nama_toko)}', '${escapeHtml(item.foto_url || '')}')"
-                    class="w-20 h-20 sm:w-24 sm:h-24 rounded-xl object-cover border border-slate-200 cursor-pointer hover:opacity-90 shrink-0 shadow-2xs"
+                    alt="Foto"
+                    onclick="openImageModal('${escapeHtml(imgSrc)}', 'Foto Temuan ${escapeHtml(item.kdtk)}', '${escapeHtml(item.foto_url || '')}')"
+                    class="w-16 h-16 sm:w-20 sm:h-20 rounded-xl object-cover border border-slate-200 cursor-pointer shrink-0"
                   />
 
                   <div class="min-w-0 flex-1 space-y-1.5">
                     <div class="flex flex-wrap items-center gap-2">
                       <span class="px-2.5 py-0.5 rounded-lg text-xs font-extrabold bg-indigo-50 text-indigo-700">${escapeHtml(item.kdtk)}</span>
-                      <h3 class="text-sm sm:text-base font-extrabold text-slate-900">${escapeHtml(item.nama_toko)}</h3>
+                      <h3 class="text-sm font-extrabold text-slate-900">${escapeHtml(item.nama_toko)}</h3>
                       ${
                         isSudah
-                          ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Sudah Follow Up</span>`
-                          : `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800">Belum Follow Up</span>`
+                          ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Sudah</span>`
+                          : `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800">Belum</span>`
                       }
-                      <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-700">${escapeHtml(item.kategori)}</span>
-                      <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200/70">Dept: ${escapeHtml(item.tujuan)}</span>
                     </div>
 
-                    <p class="text-[11px] font-mono text-slate-500 break-all">${escapeHtml(item.id)} • ${escapeHtml(item.tanggal_waktu || '-')}</p>
-                    <p class="text-xs sm:text-sm text-slate-700 whitespace-pre-line">${escapeHtml(item.detail)}</p>
+                    <p class="text-[11px] font-mono text-slate-500 break-all">${escapeHtml(item.id)}</p>
+                    <p class="text-sm text-slate-700 whitespace-pre-line line-clamp-2">${escapeHtml(item.detail)}</p>
                     <p class="text-xs text-slate-500">
-                      AS: <span class="font-semibold text-slate-700">${escapeHtml(item.as_name || '-')}</span> •
-                      AM: <span class="font-semibold text-slate-700">${escapeHtml(item.am_name || '-')}</span>
+                      ${escapeHtml(item.kategori)} • ${escapeHtml(item.tujuan)}
                     </p>
 
                     ${
                       fu
                         ? `
-                      <div class="mt-2 p-3 rounded-xl bg-emerald-50/70 border border-emerald-200/70 text-xs flex items-start gap-3">
+                      <div class="mt-2 p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200/70 text-xs flex items-start gap-2.5">
                         <img
                           src="${escapeHtml(fuImgSrc)}"
                           data-raw-src="${escapeHtml(fu.foto_url || '')}"
                           data-fallback-step="0"
                           onerror="handlePhotoLoadError(this, this.dataset.rawSrc, 'Foto Follow Up')"
-                          alt="Foto Follow Up ${escapeHtml(item.kdtk)}"
+                          alt="Foto Follow Up"
                           onclick="openImageModal('${escapeHtml(fuImgSrc)}', 'Foto Follow Up ${escapeHtml(item.kdtk)}', '${escapeHtml(fu.foto_url || '')}')"
-                          class="w-14 h-14 rounded-lg object-cover border border-emerald-200 cursor-pointer shrink-0"
+                          class="w-12 h-12 rounded-lg object-cover border border-emerald-200 cursor-pointer shrink-0"
                         />
-                        <div class="space-y-0.5">
+                        <div>
                           <p class="font-bold text-emerald-900">Follow Up (${escapeHtml(fu.tanggal_followup)})</p>
-                          <p class="text-emerald-800">${escapeHtml(fu.keterangan)}</p>
+                          <p class="text-emerald-800 line-clamp-2">${escapeHtml(fu.keterangan)}</p>
                         </div>
                       </div>
                     `
@@ -2401,13 +2383,13 @@
                   </div>
                 </div>
 
-                <div class="flex md:flex-col items-end justify-between md:justify-center gap-2 shrink-0">
+                <div class="flex md:flex-col items-center md:items-end justify-between md:justify-center gap-2 shrink-0">
                   <button
                     type="button"
                     onclick="openWaModalForTemuan('${escapeHtml(item.id)}')"
-                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs transition cursor-pointer"
+                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white active:scale-95 transition"
                   >
-                    <span>Kirim WA</span>
+                    Kirim WA
                   </button>
                   ${
                     !isSudah
@@ -2415,9 +2397,9 @@
                     <button
                       type="button"
                       onclick="switchTab('followup')"
-                      class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 transition cursor-pointer"
+                      class="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 active:scale-95 transition"
                     >
-                      <span>Proses Follow Up</span>
+                      Follow Up
                     </button>
                   `
                       : ''
@@ -2432,7 +2414,7 @@
       document.getElementById('paginationInfo').textContent =
         totalItems === 0
           ? 'Menampilkan 0 dari 0 data'
-          : `Menampilkan ${startIdx + 1}–${endIdx} dari ${totalItems} data (Maks 10 item/hal)`;
+          : `Menampilkan ${startIdx + 1}–${endIdx} dari ${totalItems} data`;
 
       document.getElementById('pageIndicator').textContent = `Hal ${currentPage} / ${totalPages}`;
       document.getElementById('prevPageBtn').disabled = currentPage <= 1;
@@ -2462,7 +2444,7 @@
     }
 
     // =========================================================================
-    // PUBLIC MASTER TOKO VIEW & EDIT KUNJUNGAN / TEMUAN MODAL (ADMIN ONLY)
+    // MASTER TOKO & ADMIN
     // =========================================================================
     let editTemuanFotoBase64 = '';
 
@@ -2482,7 +2464,7 @@
       });
 
       if (filtered.length === 0) {
-        container.innerHTML = `<div class="p-6 text-center text-xs sm:text-sm text-slate-500">Data Master Toko tidak ditemukan.</div>`;
+        container.innerHTML = `<div class="p-6 text-center text-sm text-slate-500">Data Master Toko tidak ditemukan.</div>`;
         return;
       }
 
@@ -2504,9 +2486,9 @@
             <button
               type="button"
               onclick="editMasterToko('${escapeHtml(store.kdtk)}')"
-              class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 transition cursor-pointer shrink-0"
+              class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 active:scale-95 transition shrink-0"
             >
-              <span>Edit Toko</span>
+              Edit Toko
             </button>
           </div>
         `
@@ -2542,7 +2524,7 @@
       const origEl = document.getElementById('masterTokoEditOriginalKdtk');
       if (origEl) origEl.value = '';
       const titleEl = document.getElementById('masterTokoFormTitle');
-      if (titleEl) titleEl.textContent = 'Input Database Master Toko';
+      if (titleEl) titleEl.textContent = 'Input Master Toko';
       const btnEl = document.getElementById('saveMasterTokoBtn');
       if (btnEl) btnEl.textContent = 'Simpan Toko';
     }
@@ -2562,7 +2544,7 @@
       const amName = (document.getElementById('mtAM').value || '').trim();
 
       if (!kdtk || !namaToko || !asName || !amName) {
-        showToast('KDTK, Nama Toko, AS, dan AM wajib diisi!', 'error');
+        showToast('Semua field wajib diisi!', 'error');
         return;
       }
 
@@ -2570,7 +2552,7 @@
         (t) => String(t.kdtk).toUpperCase() === kdtk && String(t.kdtk).toUpperCase() !== originalKdtk.toUpperCase()
       );
       if (duplicate) {
-        showToast(`KDTK "${kdtk}" sudah terdaftar pada toko ${duplicate.nama_toko}!`, 'error');
+        showToast(`KDTK "${kdtk}" sudah terdaftar!`, 'error');
         return;
       }
 
@@ -2642,7 +2624,7 @@
       });
 
       if (filtered.length === 0) {
-        container.innerHTML = `<div class="p-6 text-center text-xs sm:text-sm text-slate-500">Data Master Toko tidak ditemukan.</div>`;
+        container.innerHTML = `<div class="p-6 text-center text-sm text-slate-500">Data Master Toko tidak ditemukan.</div>`;
         return;
       }
 
@@ -2671,7 +2653,7 @@
       if (!container) return;
 
       if (!isAdminAuthenticated()) {
-        container.innerHTML = `<div class="p-6 text-center text-xs sm:text-sm text-slate-500">Silakan login Admin untuk mengelola dan mengedit data temuan.</div>`;
+        container.innerHTML = `<div class="p-6 text-center text-sm text-slate-500">Silakan login Admin untuk mengelola data temuan.</div>`;
         return;
       }
 
@@ -2689,7 +2671,7 @@
       });
 
       if (filtered.length === 0) {
-        container.innerHTML = `<div class="p-6 text-center text-xs sm:text-sm text-slate-500">Data temuan tidak ditemukan.</div>`;
+        container.innerHTML = `<div class="p-6 text-center text-sm text-slate-500">Data temuan tidak ditemukan.</div>`;
         return;
       }
 
@@ -2697,8 +2679,8 @@
         .map((item) => {
           const isSudah = item.status === 'SUDAH';
           const statusBadge = isSudah
-            ? `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">Sudah Follow Up</span>`
-            : `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-800">Belum Follow Up</span>`;
+            ? `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">Sudah</span>`
+            : `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-800">Belum</span>`;
 
           return `
             <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/70 transition">
@@ -2707,21 +2689,17 @@
                   <span class="text-xs font-mono font-bold text-indigo-700">${escapeHtml(item.id)}</span>
                   <span class="text-sm font-extrabold text-slate-900">${escapeHtml(item.kdtk)} - ${escapeHtml(item.nama_toko)}</span>
                   ${statusBadge}
-                  <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-700">${escapeHtml(item.kategori)} • ${escapeHtml(item.tujuan)}</span>
                 </div>
                 <p class="text-xs text-slate-600 mt-1 line-clamp-2">${escapeHtml(item.detail)}</p>
-                <p class="text-[11px] text-slate-400 mt-1">${escapeHtml(item.tanggal_waktu)} • AS: ${escapeHtml(item.as_name)} • AM: ${escapeHtml(item.am_name)}</p>
+                <p class="text-[11px] text-slate-400 mt-1">${escapeHtml(item.kategori)} • ${escapeHtml(item.tujuan)}</p>
               </div>
 
               <button
                 type="button"
                 onclick="openEditTemuanModal('${escapeHtml(item.id)}')"
-                class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white shadow-2xs transition cursor-pointer shrink-0"
+                class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white active:scale-95 transition shrink-0"
               >
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                </svg>
-                <span>Edit Kunjungan</span>
+                Edit
               </button>
             </div>
           `;
@@ -2742,7 +2720,7 @@
       }
 
       document.getElementById('editTemuanId').value = item.id;
-      document.getElementById('editTemuanIdLabel').textContent = `ID: ${item.id} • Input awal: ${item.tanggal_waktu}`;
+      document.getElementById('editTemuanIdLabel').textContent = `ID: ${item.id}`;
 
       const kdtkSelect = document.getElementById('editTemuanKdtkSelect');
       kdtkSelect.innerHTML = appState.mastertoko
@@ -2867,11 +2845,11 @@
 
       btn.disabled = false;
       btn.textContent = 'Simpan Perubahan';
-      showToast(`Inputan temuan ${currentItem.id} berhasil diperbarui!`, 'success');
+      showToast(`Temuan ${currentItem.id} berhasil diperbarui!`, 'success');
     }
 
     // =========================================================================
-    // IMAGE LIGHTBOX MODAL
+    // IMAGE LIGHTBOX
     // =========================================================================
     function openImageModal(src, title, rawUrl = '') {
       const imgEl = document.getElementById('imageModalSrc');
@@ -2889,7 +2867,7 @@
     }
 
     // =========================================================================
-    // EXPORT TO EXCEL (XLSX) & PDF (JSPDF + AUTOTABLE)
+    // EXPORT
     // =========================================================================
     function buildExportRows() {
       const filtered = getFilteredTemuan();
@@ -2917,14 +2895,14 @@
 
     function exportToExcel() {
       if (typeof XLSX === 'undefined') {
-        showToast('Library Excel (SheetJS) belum termuat.', 'error');
+        showToast('Library Excel belum termuat.', 'error');
         return;
       }
 
       try {
         const rows = buildExportRows();
         if (rows.length === 0) {
-          showToast('Tidak ada data untuk di-export ke Excel.', 'warn');
+          showToast('Tidak ada data untuk di-export.', 'warn');
           return;
         }
 
@@ -2962,14 +2940,14 @@
 
     function exportToPDF() {
       if (!window.jspdf || !window.jspdf.jsPDF) {
-        showToast('Library PDF (jsPDF) belum termuat.', 'error');
+        showToast('Library PDF belum termuat.', 'error');
         return;
       }
 
       try {
         const rows = buildExportRows();
         if (rows.length === 0) {
-          showToast('Tidak ada data untuk di-export ke PDF.', 'warn');
+          showToast('Tidak ada data untuk di-export.', 'warn');
           return;
         }
 
@@ -2987,20 +2965,20 @@
         doc.setFontSize(9);
         doc.setFont('helvetica', 'normal');
         doc.text(
-          `Dicetak: ${formatDetailedDateTime(new Date())} | Total Temuan: ${total} | Sudah Follow Up: ${sudah} | Belum Follow Up: ${belum}`,
+          `Dicetak: ${formatDetailedDateTime(new Date())} | Total: ${total} | Sudah: ${sudah} | Belum: ${belum}`,
           14,
           20
         );
 
         const tableColumn = [
           'No',
-          'Tanggal & Waktu',
+          'Tanggal',
           'KDTK',
           'Nama Toko',
           'AS / AM',
           'Kategori',
           'Tujuan',
-          'Detail Temuan',
+          'Detail',
           'Status',
           'Follow Up'
         ];
